@@ -34,15 +34,17 @@ const textToSpeechFlow = ai.defineFlow(
   },
   async (query) => {
     try {
+      if (!query) {
+        console.warn('Text-to-speech flow received an empty query.');
+        return { media: undefined };
+      }
+      
       const { media } = await ai.generate({
         model: googleAI.model('gemini-2.5-flash-preview-tts'),
         config: {
           responseModalities: ['AUDIO'],
           speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: 'Algenib' },
-            },
-            // Request MP3 audio format for direct playback.
+            // Request MP3 audio format for direct playback in browsers.
             audioEncoding: 'MP3'
           },
         },
@@ -50,7 +52,7 @@ const textToSpeechFlow = ai.defineFlow(
       });
 
       if (!media?.url) {
-        console.error('No media returned from TTS flow for query:', query);
+        console.error('No media URL returned from TTS flow for query:', query);
         return { media: undefined };
       }
       
@@ -61,6 +63,7 @@ const textToSpeechFlow = ai.defineFlow(
 
     } catch (err: any) {
         console.error(`[InterviewAce] Failed to generate text-to-speech audio. Quota may be exceeded. Error: ${err.message}`);
+        // Return undefined media on error so the frontend can handle it gracefully.
         return { media: undefined };
     }
   }

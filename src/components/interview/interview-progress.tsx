@@ -14,7 +14,7 @@ import { getTextToSpeech } from '@/app/actions';
 function AudioControl({ text, type }: { text: string; type: 'question' | 'feedback' }) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isFetching, setIsFetching] = useState(true);
+  const [isFetching, setIsFetching] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -30,7 +30,7 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
         if (isActive && response.media) {
           setAudioUrl(response.media);
         } else if (isActive) {
-           setAudioUrl(null);
+           setAudioUrl(null); // Explicitly set to null if no media is returned
         }
       })
       .catch(err => {
@@ -72,6 +72,7 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
     );
   }
 
+  // Do not render the component if there's no audio URL
   if (!audioUrl) {
     return null;
   }
