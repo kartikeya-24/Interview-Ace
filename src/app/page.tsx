@@ -17,19 +17,17 @@ export default function Home() {
   const [step, setStep] = useState<InterviewStep>('setup');
   const [role, setRole] = useState('');
   const [industry, setIndustry] = useState('');
-  const [resume, setResume] = useState<string | undefined>('');
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
 
   const { toast } = useToast();
 
-  const handleStartInterview = async (role: string, industry: string, numberOfQuestions: number, resume?: string) => {
+  const handleStartInterview = async (role: string, industry: string, numberOfQuestions: number, company?: string) => {
     setStep('loading');
     setRole(role);
     setIndustry(industry);
-    setResume(resume);
     try {
-      const { questions } = await getInterviewQuestions(role, industry, numberOfQuestions, resume);
+      const { questions } = await getInterviewQuestions(role, industry, numberOfQuestions, company);
       if (questions && questions.length > 0) {
         setSessions(questions.map(q => ({ question: q, answer: '', feedback: '' })));
         setCurrentQuestionIndex(0);
@@ -91,7 +89,6 @@ export default function Home() {
     setSessions([]);
     setRole('');
     setIndustry('');
-    setResume(undefined);
     setCurrentQuestionIndex(0);
     setStep('setup');
   };

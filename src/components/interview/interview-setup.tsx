@@ -10,17 +10,16 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Lightbulb, Loader2 } from 'lucide-react';
-import { Textarea } from '../ui/textarea';
 
 const formSchema = z.object({
   role: z.string().min(2, { message: 'Role must be at least 2 characters.' }).max(50),
   industry: z.string().min(2, { message: 'Industry must be at least 2 characters.' }).max(50),
   numberOfQuestions: z.string(),
-  resume: z.string().optional(),
+  company: z.string().optional(),
 });
 
 type InterviewSetupProps = {
-  onSubmit: (role: string, industry: string, numberOfQuestions: number, resume?: string) => Promise<void>;
+  onSubmit: (role: string, industry: string, numberOfQuestions: number, company?: string) => Promise<void>;
 };
 
 export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
@@ -31,13 +30,13 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
       role: '',
       industry: '',
       numberOfQuestions: '5',
-      resume: '',
+      company: '',
     },
   });
 
   const handleFormSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true);
-    await onSubmit(values.role, values.industry, parseInt(values.numberOfQuestions, 10), values.resume);
+    await onSubmit(values.role, values.industry, parseInt(values.numberOfQuestions, 10), values.company);
   };
 
   return (
@@ -72,6 +71,19 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                     <Input placeholder="e.g., Tech, Finance, Healthcare" {...field} />
                   </FormControl>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="company"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Company (Optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Google, Microsoft" {...field} />
+                  </FormControl>
+                   <FormMessage />
                 </FormItem>
               )}
             />
@@ -112,20 +124,6 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                         </FormLabel>
                       </FormItem>
                     </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="resume"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Your Resume (Optional)</FormLabel>
-                   <CardDescription>Paste your resume text below for tailored questions.</CardDescription>
-                  <FormControl>
-                    <Textarea placeholder="Paste your resume here..." {...field} rows={8} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
