@@ -26,6 +26,7 @@ export type GenerateAnswerFeedbackInput = z.infer<
 
 const GenerateAnswerFeedbackOutputSchema = z.object({
   feedback: z.string().describe('Feedback on the student\'s answer.'),
+  score: z.enum(["Needs Improvement", "Good", "Excellent"]).describe('A score for the answer based on the feedback.')
 });
 export type GenerateAnswerFeedbackOutput = z.infer<
   typeof GenerateAnswerFeedbackOutputSchema
@@ -44,6 +45,8 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert interview coach providing feedback to students.
 
   You will provide feedback on the student's answer, highlighting areas for improvement based on the reference answer and the job they are applying for. Be specific and actionable.
+  
+  After providing feedback, assign a score: "Excellent" for a perfect or near-perfect answer, "Good" for a solid answer that could be improved, or "Needs Improvement" for an answer that has significant flaws.
 
   Question: {{{question}}}
   Student's Answer: {{{answer}}}

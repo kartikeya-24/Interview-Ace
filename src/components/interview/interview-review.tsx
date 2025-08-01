@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import type { InterviewSession } from './types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Download, RefreshCw, FileText, CheckCircle, MessageSquare, Sparkles, Trophy, Loader2 } from 'lucide-react';
+import { Download, RefreshCw, FileText, CheckCircle, MessageSquare, Sparkles, Trophy, BarChart2 } from 'lucide-react';
 import { getOverallFeedback } from '@/app/actions';
 import { Skeleton } from '../ui/skeleton';
+import { PerformanceChart, type ChartData } from './performance-chart';
 import jsPDF from 'jspdf';
 
 type InterviewReviewProps = {
@@ -37,6 +38,21 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
 
     fetchOverallFeedback();
   }, [sessions, role, industry]);
+
+  const chartData = useMemo(() => {
+    const scores = sessions.reduce((acc, session) => {
+        if (session.score) {
+            acc[session.score] = (acc[session.score] || 0) + 1;
+        }
+        return acc;
+    }, {} as Record<string, number>);
+
+    return [
+        { name: 'Needs Improvement', value: scores['Needs Improvement'] || 0, fill: 'hsl(var(--destructive))' },
+        { name: 'Good', value: scores['Good'] || 0, fill: 'hsl(var(--accent))' },
+        { name: 'Excellent', value: scores['Excellent'] || 0, fill: 'hsl(var(--primary))' },
+    ].filter(d => d.value > 0);
+  }, [sessions]);
   
   const handleExport = () => {
     const doc = new jsPDF();
@@ -60,7 +76,6 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
     doc.text(splitFeedback, 20, 78);
 
     let yPosition = 78 + (splitFeedback.length * 5) + 10;
-
 
     sessions.forEach((session, index) => {
       if (yPosition > 250) {
@@ -90,7 +105,15 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
       doc.setFont('helvetica', 'normal');
       const splitSessionFeedback = doc.splitTextToSize(session.feedback, 170);
       doc.text(splitSessionFeedback, 20, yPosition);
-      yPosition += (splitSessionFeedback.length * 5) + 15;
+      yPosition += (splitSessionFeedback.length * 5) + 8;
+
+      if(session.score) {
+          doc.setFont('helvetica', 'bold');
+          doc.text("Score:", 20, yPosition);
+          doc.setFont('helvetica', 'normal');
+          doc.text(session.score, 35, yPosition);
+          yPosition += 15;
+      }
     });
 
     doc.save(`interview-ace-session-${new Date().toISOString().split('T')[0]}.pdf`);
@@ -101,7 +124,7 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
       <Card className="text-center shadow-lg">
         <CardHeader>
           <div className="mx-auto bg-primary rounded-full h-16 w-16 flex items-center justify-center">
-            <CheckCircle className="h-10 w-10 text-primary-foreground" />
+            <Trophy className="h-10 w-10 text-primary-foreground" />
           </div>
           <CardTitle className="font-headline text-3xl mt-4">Interview Complete!</CardTitle>
           <CardDescription className="text-lg">
@@ -121,26 +144,45 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
             </div>
         </CardContent>
       </Card>
-      
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-headline text-2xl">
-            <Trophy className="h-7 w-7 text-yellow-500" />
-            Overall Performance Summary
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoadingFeedback ? (
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-5/6" />
-            </div>
-          ) : (
-            <p className="whitespace-pre-wrap">{overallFeedback}</p>
-          )}
-        </CardContent>
-      </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+              <Sparkles className="h-7 w-7 text-yellow-500" />
+              Overall Performance
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoadingFeedback ? (
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-5/6" />
+              </div>
+            ) : (
+              <p className="whitespace-pre-wrap">{overallFeedback}</p>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+              <BarChart2 className="h-7 w-7 text-primary" />
+              Answer Breakdown
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+             {chartData.length > 0 ? (
+                <PerformanceChart data={chartData} />
+             ) : (
+                <div className="flex items-center justify-center h-48 text-muted-foreground">
+                    No scores available to display.
+                </div>
+             )}
+          </CardContent>
+        </Card>
+      </div>
 
       <Accordion type="single" collapsible className="w-full space-y-4">
         {sessions.map((session, index) => (
@@ -149,7 +191,16 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
                 <AccordionTrigger className="text-left p-6 hover:no-underline">
                   <div className="flex items-center gap-4 w-full">
                     <FileText className="h-5 w-5 text-primary flex-shrink-0" />
-                    <span className="font-semibold flex-1 text-left">Question {index + 1}: {session.question}</span>
+                    <div className="flex-1 text-left">
+                        <span className="font-semibold">Question {index + 1}: {session.question}</span>
+                         {session.score && (
+                            <div className="text-sm mt-1">
+                                <span className={`font-semibold px-2 py-1 rounded-full text-xs ${session.score === 'Excellent' ? 'bg-primary/20 text-primary' : session.score === 'Good' ? 'bg-accent/20 text-accent-foreground' : 'bg-destructive/20 text-destructive'}`}>
+                                    {session.score}
+                                </span>
+                            </div>
+                        )}
+                    </div>
                   </div>
                 </AccordionTrigger>
                 <AccordionContent className="p-6 pt-0">
