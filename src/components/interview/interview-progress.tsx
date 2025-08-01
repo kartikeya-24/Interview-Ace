@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, Volume2 } from 'lucide-react';
+import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, Volume2, PlayCircle, PauseCircle } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { getTextToSpeech } from '@/app/actions';
@@ -35,54 +35,43 @@ export function InterviewProgress({
   const [isSpeechRecognitionSupported, setIsSpeechRecognitionSupported] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
-  const [questionAudioUrl, setQuestionAudioUrl] = useState<string | null>(null);
-  const [isFetchingQuestionAudio, setIsFetchingQuestionAudio] = useState(true);
-  const [feedbackAudioUrl, setFeedbackAudioUrl] = useState<string | null>(null);
-  const [isFetchingFeedbackAudio, setIsFetchingFeedbackAudio] = useState(false);
-
+  const [questionAudio, setQuestionAudio] = useState<{ url: string | null; isPlaying: boolean; isFetching: boolean }>({ url: null, isPlaying: false, isFetching: true });
+  const [feedbackAudio, setFeedbackAudio] = useState<{ url: string | null; isPlaying: boolean; isFetching: boolean }>({ url: null, isPlaying: false, isFetching: false });
+  
   const recognitionRef = useRef<SpeechRecognition | null>(null);
-  const questionAudioRef = useRef<HTMLAudioElement | null>(null);
-  const feedbackAudioRef = useRef<HTMLAudioElement | null>(null);
+  const questionAudioRef = useRef<HTMLAudioElement>(null);
+  const feedbackAudioRef = useRef<HTMLAudioElement>(null);
+
   const progressValue = ((currentQuestionIndex + 1) / totalQuestions) * 100;
 
   useEffect(() => {
     if (session.question) {
-      setIsFetchingQuestionAudio(true);
-      setQuestionAudioUrl(null);
+      setQuestionAudio({ url: null, isPlaying: false, isFetching: true });
       getTextToSpeech(session.question)
         .then(response => {
-          if (response.media) {
-            setQuestionAudioUrl(response.media);
-          } else {
-            console.warn("No audio media returned for the question.");
-          }
+          setQuestionAudio(prev => ({ ...prev, url: response.media || null }));
         })
         .catch(err => {
           console.error("Failed to fetch question audio", err);
         })
         .finally(() => {
-          setIsFetchingQuestionAudio(false);
+          setQuestionAudio(prev => ({ ...prev, isFetching: false }));
         });
     }
   }, [session.question]);
   
   useEffect(() => {
       if (session.feedback && !isSubmitting) {
-          setIsFetchingFeedbackAudio(true);
-          setFeedbackAudioUrl(null);
+          setFeedbackAudio({ url: null, isPlaying: false, isFetching: true });
           getTextToSpeech(session.feedback)
               .then(response => {
-                  if(response.media) {
-                      setFeedbackAudioUrl(response.media);
-                  } else {
-                      console.warn("No audio media returned for the feedback.");
-                  }
+                 setFeedbackAudio(prev => ({...prev, url: response.media || null}));
               })
               .catch(err => {
                   console.error("Failed to fetch feedback audio", err);
               })
               .finally(() => {
-                  setIsFetchingFeedbackAudio(false);
+                  setFeedbackAudio(prev => ({ ...prev, isFetching: false }));
               })
       }
   }, [session.feedback, isSubmitting]);
@@ -165,32 +154,38 @@ export function InterviewProgress({
     await onFollowUp();
     setIsGettingFollowUp(false);
   }
-  
-  const playQuestionAudio = () => {
-    if (questionAudioRef.current) {
-        questionAudioRef.current.play().catch(e => console.error("Error playing question audio:", e));
-    }
-  }
-  
-  const playFeedbackAudio = () => {
-    if (feedbackAudioRef.current) {
-        feedbackAudioRef.current.play().catch(e => console.error("Error playing feedback audio:", e));
-    }
-  }
-  
-  const handleQuestionAudioCanPlay = () => {
-    if (questionAudioRef.current) {
-      questionAudioRef.current.play().catch(e => {
-        console.error("Autoplay was prevented by the browser for question audio.", e);
-      });
-    }
-  };
 
-  const handleFeedbackAudioCanPlay = () => {
-    if (feedbackAudioRef.current) {
-        feedbackAudioRef.current.play().catch(e => {
-            console.error("Autoplay was prevented by the browser for feedback audio.", e);
+  const handleToggleAudio = (type: 'question' | 'feedback') => {
+    const audioRef = type === 'question' ? questionAudioRef : feedbackAudioRef;
+    const setAudioState = type === 'question' ? setQuestionAudio : setFeedbackAudio;
+    const audioState = type === 'question' ? questionAudio : feedbackAudio;
+
+    if (audioState.isPlaying) {
+      audioRef.current?.pause();
+    } else {
+      audioRef.current?.play().catch(e => console.error(`Error playing ${type} audio:`, e));
+    }
+    setAudioState(prev => ({ ...prev, isPlaying: !prev.isPlaying }));
+  }
+  
+  const handleAudioEnded = (type: 'question' | 'feedback') => {
+      const setAudioState = type === 'question' ? setQuestionAudio : setFeedbackAudio;
+      setAudioState(prev => ({...prev, isPlaying: false}));
+  }
+
+  const handleAudioCanPlay = (type: 'question' | 'feedback') => {
+    const audioRef = type === 'question' ? questionAudioRef : feedbackAudioRef;
+    const setAudioState = type === 'question' ? setQuestionAudio : setFeedbackAudio;
+
+    if (audioRef.current) {
+      audioRef.current.play()
+        .then(() => {
+          setAudioState(prev => ({ ...prev, isPlaying: true }));
         })
+        .catch(e => {
+          console.error(`Autoplay was prevented for ${type} audio.`, e);
+          setAudioState(prev => ({ ...prev, isPlaying: false }));
+        });
     }
   }
 
@@ -203,9 +198,9 @@ export function InterviewProgress({
             <p className="text-sm font-medium text-primary">
                 Question {currentQuestionIndex + 1} of {totalQuestions} {session.isFollowUp && '(Follow-up)'}
             </p>
-             {questionAudioUrl && !isFetchingQuestionAudio && (
-                <Button variant="ghost" size="icon" onClick={playQuestionAudio} aria-label="Play question audio">
-                    <Volume2 className="h-5 w-5" />
+             {questionAudio.url && !questionAudio.isFetching && (
+                <Button variant="ghost" size="icon" onClick={() => handleToggleAudio('question')} aria-label="Play question audio">
+                    {questionAudio.isPlaying ? <PauseCircle className="h-5 w-5" /> : <PlayCircle className="h-5 w-5" />}
                 </Button>
             )}
         </div>
@@ -217,10 +212,10 @@ export function InterviewProgress({
           <CardTitle className="font-headline text-2xl flex items-start gap-3">
             <MessageSquareQuote className="h-8 w-8 text-primary mt-1 flex-shrink-0" />
             <span>
-                {isFetchingQuestionAudio ? <Skeleton className="h-8 w-3/4" /> : session.question}
+                {questionAudio.isFetching ? <Skeleton className="h-8 w-3/4" /> : session.question}
             </span>
           </CardTitle>
-          {questionAudioUrl && <audio ref={questionAudioRef} src={questionAudioUrl} onCanPlayThrough={handleQuestionAudioCanPlay} />}
+          {questionAudio.url && <audio ref={questionAudioRef} src={questionAudio.url} onCanPlayThrough={() => handleAudioCanPlay('question')} onEnded={() => handleAudioEnded('question')}/>}
         </CardHeader>
         <CardContent>
           {error && (
@@ -267,16 +262,16 @@ export function InterviewProgress({
                  <Sparkles className="h-6 w-6 text-yellow-400" />
                  AI Feedback
               </div>
-              {feedbackAudioUrl && !isFetchingFeedbackAudio && (
-                <Button variant="ghost" size="icon" onClick={playFeedbackAudio} aria-label="Play feedback audio">
-                    <Volume2 className="h-5 w-5" />
+              {feedbackAudio.url && !feedbackAudio.isFetching && (
+                <Button variant="ghost" size="icon" onClick={() => handleToggleAudio('feedback')} aria-label="Play feedback audio">
+                    {feedbackAudio.isPlaying ? <PauseCircle className="h-5 w-5" /> : <PlayCircle className="h-5 w-5" />}
                 </Button>
               )}
             </CardTitle>
-             {feedbackAudioUrl && <audio ref={feedbackAudioRef} src={feedbackAudioUrl} onCanPlayThrough={handleFeedbackAudioCanPlay} />}
+             {feedbackAudio.url && <audio ref={feedbackAudioRef} src={feedbackAudio.url} onCanPlayThrough={() => handleAudioCanPlay('feedback')} onEnded={() => handleAudioEnded('feedback')}/>}
           </CardHeader>
           <CardContent className="min-h-[100px]">
-            {isSubmitting || isFetchingFeedbackAudio ? (
+            {isSubmitting || feedbackAudio.isFetching ? (
                 <div className="space-y-2">
                     <Skeleton className="h-4 w-full" />
                     <Skeleton className="h-4 w-full" />
