@@ -6,43 +6,48 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, Play, Pause, Volume2 } from 'lucide-react';
+import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, Play, Pause } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { getTextToSpeech } from '@/app/actions';
 
 function QuestionAudioPlayer({ text }: { text: string }) {
-  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioData, setAudioData] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     let isActive = true;
-    setIsFetching(true);
-    setAudioUrl(null);
-    if(audioRef.current){
-      audioRef.current.pause();
-    }
     
-    getTextToSpeech(text)
-      .then(response => {
-        if (isActive && response?.media) {
-          setAudioUrl(response.media);
-        } else if (isActive) {
-           setAudioUrl(null);
-           console.error('Failed to get audio: No media in response.');
-        }
-      })
-      .catch(err => {
-        console.error(`Failed to fetch question audio`, err);
-        if (isActive) setAudioUrl(null);
-      })
-      .finally(() => {
-        if (isActive) setIsFetching(false);
-      });
+    if (text) {
+      setIsFetching(true);
+      setAudioData(null);
       
-    return () => { isActive = false; };
+      getTextToSpeech(text)
+        .then(response => {
+          if (isActive && response?.media) {
+            setAudioData(response.media);
+          } else if (isActive) {
+            console.error('Failed to get audio: No media in response.');
+            setAudioData(null);
+          }
+        })
+        .catch(err => {
+          console.error(`Failed to fetch question audio:`, err);
+          if (isActive) setAudioData(null);
+        })
+        .finally(() => {
+          if (isActive) setIsFetching(false);
+        });
+    }
+
+    return () => { 
+      isActive = false; 
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
   }, [text]);
 
   const handleTogglePlay = () => {
@@ -56,22 +61,22 @@ function QuestionAudioPlayer({ text }: { text: string }) {
   
   if (isFetching) {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground p-2 rounded-lg">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        <span>Generating Audio...</span>
-      </div>
+      <Button variant="outline" size="sm" disabled>
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        Generating Audio...
+      </Button>
     );
   }
 
-  if (!audioUrl) {
-    return null;
+  if (!audioData) {
+    return null; // Don't render anything if there's no audio
   }
   
   return (
-    <div>
+    <>
       <audio
         ref={audioRef}
-        src={audioUrl}
+        src={audioData}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}
@@ -81,7 +86,7 @@ function QuestionAudioPlayer({ text }: { text: string }) {
         {isPlaying ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
         <span>{isPlaying ? 'Pause' : 'Play Question'}</span>
       </Button>
-    </div>
+    </>
   );
 }
 
@@ -225,7 +230,7 @@ export function InterviewProgress({
             </span>
           </CardTitle>
           <div className="pt-2">
-            <QuestionAudioPlayer key={`question-${currentQuestionIndex}`} text={session.question} />
+            <QuestionAudioPlayer key={`question-audio-${currentQuestionIndex}`} text={session.question} />
           </div>
         </CardHeader>
         <CardContent>
@@ -310,4 +315,4 @@ export function InterviewProgress({
       )}
     </div>
   );
-}
+ 

@@ -39,7 +39,7 @@ const textToSpeechFlow = ai.defineFlow(
         return { media: undefined };
       }
       
-      console.log(`[TTS Flow] Attempting to generate audio for: "${query}"`);
+      console.log(`[TTS Flow] Attempting to generate audio for: "${query.substring(0, 50)}..."`);
 
       const { media } = await ai.generate({
         model: googleAI.model('gemini-2.5-flash-preview-tts'),
@@ -53,7 +53,7 @@ const textToSpeechFlow = ai.defineFlow(
       });
 
       if (!media?.url) {
-        console.error('[TTS Flow] No media URL returned from TTS flow for query:', query);
+        console.error('[TTS Flow] No media URL returned from TTS flow for query:', query.substring(0,50));
         return { media: undefined };
       }
       
@@ -69,3 +69,4 @@ const textToSpeechFlow = ai.defineFlow(
     }
   }
 );
+ 
