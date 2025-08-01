@@ -61,7 +61,7 @@ const textToSpeechFlow = ai.defineFlow(
     outputSchema: TextToSpeechOutputSchema,
   },
   async (query) => {
-    const { media } = await ai.generate({
+    const response = await ai.generate({
       model: googleAI.model('gemini-2.5-flash-preview-tts'),
       config: {
         responseModalities: ['AUDIO'],
@@ -73,7 +73,10 @@ const textToSpeechFlow = ai.defineFlow(
       },
       prompt: query,
     });
+
+    const media = response.media;
     if (!media) {
+      console.error('No media returned from TTS flow for query:', query);
       throw new Error('no media returned');
     }
     const audioBuffer = Buffer.from(
