@@ -1,6 +1,6 @@
 'use client';
 
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export type ChartData = {
@@ -15,10 +15,11 @@ interface PerformanceChartProps {
 
 export function PerformanceChart({ data }: PerformanceChartProps) {
   return (
-    <div className="h-48">
+    <div className="h-48 -ml-4">
         <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} layout="vertical" margin={{ left: 20 }}>
-            <XAxis type="number" hide />
+        <BarChart data={data} layout="vertical" margin={{ top: 5, right: 0, left: 0, bottom: 5 }}>
+            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))"/>
+            <XAxis type="number" hide domain={[0, 10]}/>
             <YAxis
                 dataKey="name"
                 type="category"
@@ -27,7 +28,7 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
                 stroke="hsl(var(--muted-foreground))"
                 fontSize={12}
                 interval={0}
-                width={110}
+                width={80}
             />
             <Tooltip
                 cursor={{ fill: 'hsl(var(--muted))' }}
@@ -39,8 +40,9 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
                 labelStyle={{
                     color: 'hsl(var(--foreground))'
                 }}
+                formatter={(value) => [`${(value as number).toFixed(1)} / 10`, 'Avg. Score']}
             />
-            <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={30} />
+            <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={20} />
         </BarChart>
         </ResponsiveContainer>
     </div>

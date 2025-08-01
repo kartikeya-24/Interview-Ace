@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { InterviewSession } from './types';
+import { useEffect, useState, useMemo } from 'react';
+import type { InterviewSession, Score } from './types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { RefreshCw, FileText, MessageSquare, Sparkles, Trophy, Download, Loader2 } from 'lucide-react';
+import { RefreshCw, FileText, MessageSquare, Sparkles, Trophy, Download, Loader2, BarChart2 } from 'lucide-react';
 import { getOverallFeedback } from '@/app/actions';
 import { Skeleton } from '../ui/skeleton';
 import jsPDF from 'jspdf';
+import { PerformanceChart, ChartData } from './performance-chart';
 
 type InterviewReviewProps = {
   sessions: InterviewSession[];
@@ -26,7 +27,7 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
     const fetchOverallFeedback = async () => {
       setIsLoadingFeedback(true);
       try {
-        const result = await getOverallFeedback(sessions, role, industry);
+        const result = await getOverallfeedback(sessions, role, industry);
         setOverallFeedback(result.feedback);
       } catch (error) {
         console.error("Failed to get overall feedback", error);
@@ -39,6 +40,24 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
     fetchOverallFeedback();
   }, [sessions, role, industry]);
   
+  const chartData = useMemo<ChartData>(() => {
+    const scoredSessions = sessions.filter(s => s.score);
+    if (scoredSessions.length === 0) return [];
+    
+    const totals = scoredSessions.reduce((acc, session) => {
+        acc.clarity += session.score!.clarity;
+        acc.relevance += session.score!.relevance;
+        acc.impact += session.score!.impact;
+        return acc;
+    }, { clarity: 0, relevance: 0, impact: 0 });
+
+    return [
+        { name: 'Clarity', value: totals.clarity / scoredSessions.length, fill: 'hsl(var(--chart-1))' },
+        { name: 'Relevance', value: totals.relevance / scoredSessions.length, fill: 'hsl(var(--chart-2))' },
+        { name: 'Impact', value: totals.impact / scoredSessions.length, fill: 'hsl(var(--chart-3))' },
+    ];
+  }, [sessions]);
+
   const handleDownload = () => {
     setIsDownloading(true);
     
@@ -137,25 +156,46 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-headline text-2xl">
-            <Sparkles className="h-7 w-7 text-yellow-500" />
-            Overall Performance
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoadingFeedback ? (
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-5/6" />
-            </div>
-          ) : (
-            <p className="whitespace-pre-wrap">{overallFeedback}</p>
-          )}
-        </CardContent>
-      </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <Card className="lg:col-span-2">
+            <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+                <Sparkles className="h-7 w-7 text-yellow-500" />
+                Overall Performance
+            </CardTitle>
+            </CardHeader>
+            <CardContent>
+            {isLoadingFeedback ? (
+                <div className="space-y-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-5/6" />
+                </div>
+            ) : (
+                <p className="whitespace-pre-wrap">{overallFeedback}</p>
+            )}
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+                    <BarChart2 className="h-7 w-7 text-primary"/>
+                    Performance Metrics
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+               {isLoadingFeedback ? (
+                 <div className="space-y-4 pt-4">
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                 </div>
+               ) : (
+                 <PerformanceChart data={chartData}/>
+               )}
+            </CardContent>
+        </Card>
+      </div>
 
       <Accordion type="single" collapsible className="w-full space-y-4">
         {sessions.map((session, index) => (

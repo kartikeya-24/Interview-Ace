@@ -26,6 +26,11 @@ export type GenerateAnswerFeedbackInput = z.infer<
 
 const GenerateAnswerFeedbackOutputSchema = z.object({
   feedback: z.string().describe('Feedback on the student\'s answer.'),
+  score: z.object({
+    clarity: z.number().min(0).max(10).describe('A score from 0-10 on the clarity of the answer.'),
+    relevance: z.number().min(0).max(10).describe('A score from 0-10 on the relevance of the answer to the question.'),
+    impact: z.number().min(0).max(10).describe('A score from 0-10 on how well the answer demonstrates impact.'),
+  }).describe('Scores for the answer on three key metrics.'),
 });
 export type GenerateAnswerFeedbackOutput = z.infer<
   typeof GenerateAnswerFeedbackOutputSchema
@@ -45,13 +50,18 @@ const prompt = ai.definePrompt({
 
   You will provide feedback on the student's answer, highlighting areas for improvement based on the reference answer and the job they are applying for. Be specific and actionable.
   
+  In addition to written feedback, you MUST provide a score from 0-10 for each of the following metrics:
+  - Clarity: How clear and easy to understand was the answer?
+  - Relevance: How relevant was the answer to the question asked?
+  - Impact: How well did the answer demonstrate tangible impact or results (e.g., using the STAR method)?
+
   Question: {{{question}}}
   Student's Answer: {{{answer}}}
   Role: {{{role}}}
   Industry: {{{industry}}}
   Reference Answer: {{{referenceAnswer}}}
 
-  Feedback:`,
+  Provide your feedback and scores.`,
 });
 
 const generateAnswerFeedbackFlow = ai.defineFlow(
