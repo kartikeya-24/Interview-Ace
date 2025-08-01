@@ -15,7 +15,7 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     if (!text) return;
@@ -30,7 +30,7 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
         if (isActive && response.media) {
           setAudioUrl(response.media);
         } else if (isActive) {
-           setAudioUrl(null); // Explicitly set to null if no media is returned
+           setAudioUrl(null);
         }
       })
       .catch(err => {
@@ -49,7 +49,6 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
       isActive = false;
       if (audioRef.current) {
         audioRef.current.pause();
-        audioRef.current.src = '';
       }
     };
   }, [text, type]);
@@ -72,7 +71,6 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
     );
   }
 
-  // Do not render the component if there's no audio URL
   if (!audioUrl) {
     return null;
   }
