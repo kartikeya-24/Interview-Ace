@@ -25,21 +25,32 @@ function AudioPlayer({ text, type }: AudioPlayerProps) {
   useEffect(() => {
     if (!text) return;
 
+    let isActive = true;
     setIsFetching(true);
     setAudioUrl(null);
     setIsPlaying(false);
 
     getTextToSpeech(text)
       .then(response => {
-        setAudioUrl(response.media || null);
+        if(isActive) {
+          setAudioUrl(response.media || null);
+        }
       })
       .catch(err => {
         console.error(`Failed to fetch ${type} audio`, err);
-        setAudioUrl(null);
+        if(isActive) {
+          setAudioUrl(null);
+        }
       })
       .finally(() => {
-        setIsFetching(false);
+         if(isActive) {
+            setIsFetching(false);
+         }
       });
+      
+      return () => {
+        isActive = false;
+      }
   }, [text, type]);
 
   const handleTogglePlay = () => {
@@ -75,7 +86,7 @@ function AudioPlayer({ text, type }: AudioPlayerProps) {
             hidden
         />
         <Button onClick={handleTogglePlay} variant="outline" size="sm">
-            {isPlaying ? <Pause className="mr-2" /> : <Play className="mr-2" />}
+            {isPlaying ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
             <span>{isPlaying ? 'Pause' : 'Play'} {type === 'question' ? 'Question' : 'Feedback'}</span>
         </Button>
     </div>
