@@ -5,11 +5,13 @@ import { generateAnswerFeedback } from '@/ai/flows/generate-answer-feedback';
 import { generateOverallFeedback } from '@/ai/flows/generate-overall-feedback';
 import { generateFollowUpQuestion } from '@/ai/flows/generate-follow-up-question';
 import { generateReferenceAnswer } from '@/ai/flows/generate-reference-answer';
+import { textToSpeech } from '@/ai/flows/text-to-speech';
 import type { GenerateInterviewQuestionsOutput } from '@/ai/flows/generate-interview-questions';
 import type { GenerateAnswerFeedbackOutput } from '@/ai/flows/generate-answer-feedback';
 import type { GenerateOverallFeedbackOutput, InterviewSession } from '@/ai/flows/generate-overall-feedback';
 import type { GenerateFollowUpQuestionOutput } from '@/ai/flows/generate-follow-up-question';
 import type { GenerateReferenceAnswerOutput } from '@/ai/flows/generate-reference-answer';
+import type { TextToSpeechOutput } from '@/ai/flows/text-to-speech';
 
 
 export async function getInterviewQuestions(
@@ -92,4 +94,14 @@ export async function getReferenceAnswer(
     industry,
     persona
   });
+}
+
+export async function getAudioForText(
+    text: string,
+    persona: string,
+): Promise<TextToSpeechOutput> {
+    if (!text) {
+        throw new Error('Text is required to generate audio.');
+    }
+    return await textToSpeech({ text, persona });
 }

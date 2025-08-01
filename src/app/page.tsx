@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast"
-import { getInterviewQuestions, getAnswerFeedback, getFollowUpQuestion, getReferenceAnswer } from '@/app/actions';
+import { getInterviewQuestions, getAnswerFeedback, getFollowUpQuestion, getReferenceAnswer, getAudioForText } from '@/app/actions';
 
 import type { InterviewSession } from '@/components/interview/types';
 import { InterviewHeader } from '@/components/interview/interview-header';
@@ -177,6 +177,22 @@ export default function Home() {
       });
     }
   };
+  
+  const handleGetAudio = async (text: string) => {
+    try {
+      const { audio } = await getAudioForText(text, persona);
+      const updatedSessions = [...sessions];
+      updatedSessions[currentQuestionIndex] = { ...sessions[currentQuestionIndex], questionAudio: audio };
+      setSessions(updatedSessions);
+    } catch (error) {
+      console.error("Failed to get audio:", error);
+      toast({
+          variant: "destructive",
+          title: "Audio Error",
+          description: "Could not generate audio for the question.",
+      });
+    }
+  }
 
   const handleRestart = () => {
     setSessions([]);
@@ -215,6 +231,7 @@ export default function Home() {
             onNextQuestion={handleNextQuestion}
             onFollowUp={handleFollowUpQuestion}
             onShowIdealAnswer={handleShowIdealAnswer}
+            onGetAudio={handleGetAudio}
             staminaMode={staminaMode}
           />
         );

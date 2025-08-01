@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast"
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, Lightbulb, Video } from 'lucide-react';
+import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, Lightbulb, Video, Volume2, Play } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -21,6 +21,7 @@ type InterviewProgressProps = {
   onNextQuestion: () => void;
   onFollowUp: () => Promise<void>;
   onShowIdealAnswer: () => Promise<void>;
+  onGetAudio: (text: string) => Promise<void>;
 };
 
 export function InterviewProgress({
@@ -32,6 +33,7 @@ export function InterviewProgress({
   onNextQuestion,
   onFollowUp,
   onShowIdealAnswer,
+  onGetAudio,
 }: InterviewProgressProps) {
   const [answer, setAnswer] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -43,6 +45,7 @@ export function InterviewProgress({
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   
   const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const { toast } = useToast();
 
@@ -50,7 +53,16 @@ export function InterviewProgress({
 
   useEffect(() => {
     setAnswer('');
-  }, [session.question]);
+    if (session.question && !session.questionAudio) {
+      onGetAudio(session.question);
+    }
+  }, [session.question, session.questionAudio, onGetAudio]);
+
+  useEffect(() => {
+    if (session.questionAudio && audioRef.current) {
+        audioRef.current.play().catch(e => console.error("Audio autoplay failed:", e));
+    }
+  }, [session.questionAudio]);
   
   useEffect(() => {
     const getCameraPermission = async () => {
@@ -174,6 +186,12 @@ export function InterviewProgress({
     await onShowIdealAnswer();
     setIsGettingIdealAnswer(false);
   }
+  
+  const playQuestionAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.play();
+    }
+  }
 
   const isInputDisabled = !!session.feedback || isSubmitting;
   const showFeedback = !staminaMode && (isSubmitting || session.feedback);
@@ -198,6 +216,16 @@ export function InterviewProgress({
                     <span>
                         {session.question}
                     </span>
+                    {session.questionAudio ? (
+                        <>
+                           <audio ref={audioRef} src={session.questionAudio} />
+                           <Button onClick={playQuestionAudio} variant="ghost" size="icon">
+                             <Volume2/>
+                           </Button>
+                        </>
+                    ) : (
+                       <Loader2 className="h-6 w-6 animate-spin"/>
+                    )}
                 </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -349,5 +377,3 @@ export function InterviewProgress({
     </div>
   );
 }
-
-    
