@@ -4,10 +4,12 @@ import { generateInterviewQuestions } from '@/ai/flows/generate-interview-questi
 import { generateAnswerFeedback } from '@/ai/flows/generate-answer-feedback';
 import { generateOverallFeedback } from '@/ai/flows/generate-overall-feedback';
 import { generateFollowUpQuestion } from '@/ai/flows/generate-follow-up-question';
+import { textToSpeech } from '@/ai/flows/text-to-speech';
 import type { GenerateInterviewQuestionsOutput } from '@/ai/flows/generate-interview-questions';
 import type { GenerateAnswerFeedbackOutput } from '@/ai/flows/generate-answer-feedback';
 import type { GenerateOverallFeedbackOutput, InterviewSession } from '@/ai/flows/generate-overall-feedback';
 import type { GenerateFollowUpQuestionOutput } from '@/ai/flows/generate-follow-up-question';
+import type { TextToSpeechOutput } from '@/ai/flows/text-to-speech';
 
 
 export async function getInterviewQuestions(
@@ -68,4 +70,13 @@ export async function getFollowUpQuestion(
     }
 
     return await generateFollowUpQuestion({question, answer});
+}
+
+export async function getTextToSpeech(
+  text: string
+): Promise<TextToSpeechOutput> {
+  if (!text) {
+    throw new Error('Text is required.');
+  }
+  return await textToSpeech(text);
 }
