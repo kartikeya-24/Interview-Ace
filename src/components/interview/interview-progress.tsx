@@ -23,11 +23,14 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
     let isActive = true;
     setIsFetching(true);
     setAudioUrl(null);
+    setIsPlaying(false);
 
     getTextToSpeech(text)
       .then(response => {
-        if (isActive) {
-          setAudioUrl(response.media || null);
+        if (isActive && response.media) {
+          setAudioUrl(response.media);
+        } else if (isActive) {
+           setAudioUrl(null);
         }
       })
       .catch(err => {
@@ -59,7 +62,7 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
       audioRef.current.play().catch(e => console.error("Error playing audio:", e));
     }
   };
-
+  
   if (isFetching) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground p-2 rounded-lg">
