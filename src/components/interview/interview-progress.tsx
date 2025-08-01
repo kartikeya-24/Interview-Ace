@@ -47,7 +47,9 @@ export function InterviewProgress({
       setAudioUrl(null);
       getTextToSpeech(session.question)
         .then(response => {
-          setAudioUrl(response.media);
+          if (response.media) {
+            setAudioUrl(response.media);
+          }
         })
         .catch(err => {
           console.error("Failed to fetch audio", err);

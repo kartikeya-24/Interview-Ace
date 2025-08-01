@@ -17,7 +17,7 @@ const TextToSpeechInputSchema = z.string();
 export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
 
 const TextToSpeechOutputSchema = z.object({
-  media: z.string().describe('Base64 encoded WAV audio data URI.'),
+  media: z.string().describe('Base64 encoded WAV audio data URI.').optional(),
 });
 export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
 
@@ -61,30 +61,35 @@ const textToSpeechFlow = ai.defineFlow(
     outputSchema: TextToSpeechOutputSchema,
   },
   async (query) => {
-    const response = await ai.generate({
-      model: googleAI.model('gemini-2.5-flash-preview-tts'),
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Algenib' },
+    try {
+      const response = await ai.generate({
+        model: googleAI.model('gemini-2.5-flash-preview-tts'),
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            },
           },
         },
-      },
-      prompt: query,
-    });
+        prompt: query,
+      });
 
-    const media = response.media;
-    if (!media) {
-      console.error('No media returned from TTS flow for query:', query);
-      throw new Error('no media returned');
+      const media = response.media;
+      if (!media) {
+        console.error('No media returned from TTS flow for query:', query);
+        return { media: undefined };
+      }
+      const audioBuffer = Buffer.from(
+        media.url.substring(media.url.indexOf(',') + 1),
+        'base64'
+      );
+      return {
+        media: 'data:audio/wav;base64,' + (await toWav(audioBuffer)),
+      };
+    } catch (err: any) {
+        console.error(`[InterviewAce] Failed to generate text-to-speech audio. Quota may be exceeded. Error: ${err.message}`);
+        return { media: undefined };
     }
-    const audioBuffer = Buffer.from(
-      media.url.substring(media.url.indexOf(',') + 1),
-      'base64'
-    );
-    return {
-      media: 'data:audio/wav;base64,' + (await toWav(audioBuffer)),
-    };
   }
 );
