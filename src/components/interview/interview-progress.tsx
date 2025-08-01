@@ -61,13 +61,10 @@ export function InterviewProgress({
         });
     }
   }, [session.question]);
-  
+
   useEffect(() => {
     if (audioUrl && audioRef.current) {
         audioRef.current.load();
-        audioRef.current.play().catch(e => {
-            console.error("Autoplay was prevented. A user interaction might be needed.", e)
-        });
     }
   }, [audioUrl]);
 
@@ -156,6 +153,14 @@ export function InterviewProgress({
     }
   }
 
+  const handleCanPlay = () => {
+    if (audioRef.current) {
+      audioRef.current.play().catch(e => {
+        console.error("Autoplay was prevented. A user interaction might be needed.", e);
+      });
+    }
+  };
+
   const isInputDisabled = !!session.feedback || isSubmitting;
 
   return (
@@ -182,7 +187,7 @@ export function InterviewProgress({
                 {isFetchingAudio ? <Skeleton className="h-8 w-3/4" /> : session.question}
             </span>
           </CardTitle>
-          {audioUrl && <audio ref={audioRef} src={audioUrl} />}
+          {audioUrl && <audio ref={audioRef} src={audioUrl} onCanPlay={handleCanPlay} autoPlay />}
         </CardHeader>
         <CardContent>
           {error && (
