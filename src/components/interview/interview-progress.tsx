@@ -71,44 +71,46 @@ export function InterviewProgress({
   }, [audioUrl]);
 
   useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setIsSpeechRecognitionSupported(false);
-      return;
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = 'en-US';
-
-    recognition.onresult = (event) => {
-      let interimTranscript = '';
-      let finalTranscript = '';
-      for (let i = event.resultIndex; i < event.results.length; ++i) {
-        if (event.results[i].isFinal) {
-          finalTranscript += event.results[i][0].transcript;
-        } else {
-          interimTranscript += event.results[i][0].transcript;
+    if (typeof window !== 'undefined') {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          setIsSpeechRecognitionSupported(false);
+          return;
         }
-      }
-      setAnswer(prev => (prev + finalTranscript + interimTranscript).trimStart());
-    };
 
-    recognition.onerror = (event) => {
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        setError("Microphone access was denied. Please enable it in your browser settings to use the recording feature.");
-      } else {
-        setError(`Speech recognition error: ${event.error}`);
-      }
-      setIsRecording(false);
-    };
+        const recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
 
-    recognitionRef.current = recognition;
+        recognition.onresult = (event) => {
+          let interimTranscript = '';
+          let finalTranscript = '';
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            if (event.results[i].isFinal) {
+              finalTranscript += event.results[i][0].transcript;
+            } else {
+              interimTranscript += event.results[i][0].transcript;
+            }
+          }
+          setAnswer(prev => (prev + finalTranscript + interimTranscript).trimStart());
+        };
 
-    return () => {
-      recognition.stop();
-    };
+        recognition.onerror = (event) => {
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            setError("Microphone access was denied. Please enable it in your browser settings to use the recording feature.");
+          } else {
+            setError(`Speech recognition error: ${event.error}`);
+          }
+          setIsRecording(false);
+        };
+
+        recognitionRef.current = recognition;
+
+        return () => {
+          recognition.stop();
+        };
+    }
   }, []);
 
   const toggleRecording = () => {
