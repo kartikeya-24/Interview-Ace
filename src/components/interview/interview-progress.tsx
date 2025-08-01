@@ -6,57 +6,44 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, Play, Pause } from 'lucide-react';
+import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, Play, Pause, Volume2 } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
-import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { getTextToSpeech } from '@/app/actions';
 
-function AudioControl({ text, type }: { text: string; type: 'question' | 'feedback' }) {
+function QuestionAudioPlayer({ text }: { text: string }) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
-    if (!text) return;
-
     let isActive = true;
     setIsFetching(true);
     setAudioUrl(null);
-    
-    if (audioRef.current) {
-        audioRef.current.pause();
+    if(audioRef.current){
+      audioRef.current.pause();
     }
-    setIsPlaying(false);
-
+    
     getTextToSpeech(text)
       .then(response => {
-        if (isActive && response.media) {
+        if (isActive && response?.media) {
           setAudioUrl(response.media);
         } else if (isActive) {
            setAudioUrl(null);
+           console.error('Failed to get audio: No media in response.');
         }
       })
       .catch(err => {
-        console.error(`Failed to fetch ${type} audio`, err);
-        if (isActive) {
-          setAudioUrl(null);
-        }
+        console.error(`Failed to fetch question audio`, err);
+        if (isActive) setAudioUrl(null);
       })
       .finally(() => {
-        if (isActive) {
-          setIsFetching(false);
-        }
+        if (isActive) setIsFetching(false);
       });
       
-    return () => {
-      isActive = false;
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.src = "";
-      }
-    };
-  }, [text, type]);
+    return () => { isActive = false; };
+  }, [text]);
 
   const handleTogglePlay = () => {
     if (!audioRef.current) return;
@@ -92,7 +79,7 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
       />
       <Button onClick={handleTogglePlay} variant="outline" size="sm">
         {isPlaying ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
-        <span>{isPlaying ? 'Pause' : 'Play'} {type === 'question' ? 'Question' : 'Feedback'}</span>
+        <span>{isPlaying ? 'Pause' : 'Play Question'}</span>
       </Button>
     </div>
   );
@@ -238,7 +225,7 @@ export function InterviewProgress({
             </span>
           </CardTitle>
           <div className="pt-2">
-            <AudioControl key={`question-${currentQuestionIndex}`} text={session.question} type="question" />
+            <QuestionAudioPlayer key={`question-${currentQuestionIndex}`} text={session.question} />
           </div>
         </CardHeader>
         <CardContent>
@@ -287,9 +274,6 @@ export function InterviewProgress({
                  AI Feedback
               </div>
             </CardTitle>
-             <div className="pt-2">
-                {session.feedback && !isSubmitting && <AudioControl key={`feedback-${currentQuestionIndex}`} text={session.feedback} type="feedback" />}
-            </div>
           </CardHeader>
           <CardContent className="min-h-[100px]">
             {isSubmitting ? (
