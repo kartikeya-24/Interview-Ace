@@ -59,8 +59,7 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
     const splitFeedback = doc.splitTextToSize(overallFeedback, 170);
     doc.text(splitFeedback, 20, 78);
 
-    let yPosition = doc.autoTable.previous.finalY || 110;
-    if (yPosition < 110) yPosition = 110;
+    let yPosition = 78 + (splitFeedback.length * 5) + 10;
 
 
     sessions.forEach((session, index) => {
