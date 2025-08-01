@@ -16,19 +16,21 @@ export async function getInterviewQuestions(
   role: string,
   industry: string,
   numberOfQuestions: number,
+  persona: string,
   company?: string,
 ): Promise<GenerateInterviewQuestionsOutput> {
   if (!role || !industry) {
     throw new Error('Role and industry are required.');
   }
-  return await generateInterviewQuestions({ role, industry, numberOfQuestions, company });
+  return await generateInterviewQuestions({ role, industry, numberOfQuestions, company, persona });
 }
 
 export async function getAnswerFeedback(
   question: string,
   answer: string,
   role: string,
-  industry: string
+  industry: string,
+  persona: string
 ): Promise<GenerateAnswerFeedbackOutput> {
   if (!question || !answer || !role || !industry) {
     throw new Error('Question, answer, role, and industry are required.');
@@ -42,6 +44,7 @@ export async function getAnswerFeedback(
     role,
     industry,
     referenceAnswer,
+    persona,
   });
 }
 
@@ -63,19 +66,21 @@ export async function getOverallFeedback(
 
 export async function getFollowUpQuestion(
     question: string,
-    answer: string
+    answer: string,
+    persona: string,
 ): Promise<GenerateFollowUpQuestionOutput> {
     if(!question || !answer) {
         throw new Error('Question and answer are required.');
     }
 
-    return await generateFollowUpQuestion({question, answer});
+    return await generateFollowUpQuestion({question, answer, persona});
 }
 
 export async function getReferenceAnswer(
   question: string,
   role: string,
-  industry: string
+  industry: string,
+  persona: string
 ): Promise<GenerateReferenceAnswerOutput> {
   if (!question || !role || !industry) {
     throw new Error('Question, role, and industry are required.');
@@ -85,5 +90,6 @@ export async function getReferenceAnswer(
     question,
     role,
     industry,
+    persona
   });
 }

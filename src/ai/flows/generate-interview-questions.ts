@@ -16,6 +16,7 @@ const GenerateInterviewQuestionsInputSchema = z.object({
   industry: z.string().describe('The industry for which interview questions should be generated.'),
   numberOfQuestions: z.number().describe('The number of interview questions to generate.'),
   company: z.string().optional().describe('The company the candidate is applying to.'),
+  persona: z.string().optional().describe('The selected interviewer persona.'),
 });
 
 export type GenerateInterviewQuestionsInput = z.infer<typeof GenerateInterviewQuestionsInputSchema>;
@@ -36,6 +37,14 @@ const generateInterviewQuestionsPrompt = ai.definePrompt({
   output: {schema: GenerateInterviewQuestionsOutputSchema},
   model: 'googleai/gemini-2.0-flash',
   prompt: `You are an expert career coach specializing in interview preparation.
+  
+  {{#if persona}}
+  You are adopting the following persona for this interview: {{{persona}}}.
+  - If the persona is 'Friendly', generate questions that are more open-ended and behavioral.
+  - If the persona is 'Strict & Technical', generate more challenging, multi-part technical or situational questions.
+  {{else}}
+  You are adopting a standard, balanced persona.
+  {{/if}}
 
   Generate a list of {{numberOfQuestions}} interview questions for a candidate applying for the role of {{role}} in the {{industry}} industry.
   

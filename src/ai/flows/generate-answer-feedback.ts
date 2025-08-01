@@ -5,7 +5,7 @@
  *
  * - generateAnswerFeedback - A function that handles the answer feedback generation process.
  * - GenerateAnswerFeedbackInput - The input type for the generateAnswerFeedback function.
- * - GenerateAnswerFeedbackOutput - The return type for the generateAnswerFeedback function.
+ * - GenerateAnswerFeedbackOutput - The return type for the generateAnswerfeedback function.
  */
 
 import {ai} from '@/ai/genkit';
@@ -13,19 +13,20 @@ import {z} from 'genkit';
 
 const GenerateAnswerFeedbackInputSchema = z.object({
   question: z.string().describe('The interview question asked.'),
-  answer: z.string().describe('The student\'s answer to the question.'),
+  answer: z.string().describe("The student's answer to the question."),
   role: z.string().describe('The role the student is interviewing for.'),
   industry: z.string().describe('The industry the student is interviewing in.'),
   referenceAnswer: z
     .string()
     .describe('An expert reference answer to the question.'),
+  persona: z.string().optional().describe('The selected interviewer persona.'),
 });
 export type GenerateAnswerFeedbackInput = z.infer<
   typeof GenerateAnswerFeedbackInputSchema
 >;
 
 const GenerateAnswerFeedbackOutputSchema = z.object({
-  feedback: z.string().describe('Feedback on the student\'s answer.'),
+  feedback: z.string().describe("Feedback on the student's answer."),
   score: z.object({
     clarity: z.number().min(0).max(10).describe('A score from 0-10 on the clarity of the answer.'),
     relevance: z.number().min(0).max(10).describe('A score from 0-10 on the relevance of the answer to the question.'),
@@ -48,6 +49,14 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateAnswerFeedbackOutputSchema},
   model: 'googleai/gemini-2.0-flash',
   prompt: `You are an expert interview coach providing feedback to students.
+  
+  {{#if persona}}
+  You are adopting the following persona for this feedback: {{{persona}}}.
+  - If the persona is 'Friendly', be encouraging and start with positive reinforcement before giving constructive criticism.
+  - If the persona is 'Strict & Technical', be direct, concise, and focus on technical accuracy and STAR method adherence. Point out flaws bluntly.
+  {{else}}
+  You are adopting a standard, balanced persona.
+  {{/if}}
 
   You will provide feedback on the student's answer, highlighting areas for improvement based on the reference answer and the job they are applying for. Be specific and actionable.
   

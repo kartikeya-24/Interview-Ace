@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lightbulb, Loader2, BrainCircuit } from 'lucide-react';
+import { Lightbulb, Loader2, BrainCircuit, UserCheck, UserX, User } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 
 const formSchema = z.object({
@@ -18,10 +18,11 @@ const formSchema = z.object({
   numberOfQuestions: z.string(),
   company: z.string().optional(),
   staminaMode: z.boolean().default(false),
+  persona: z.string().default('Standard'),
 });
 
 type InterviewSetupProps = {
-  onSubmit: (role: string, industry: string, numberOfQuestions: number, staminaMode: boolean, company?: string) => Promise<void>;
+  onSubmit: (role: string, industry: string, numberOfQuestions: number, staminaMode: boolean, persona: string, company?: string) => Promise<void>;
 };
 
 export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
@@ -34,12 +35,13 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
       numberOfQuestions: '5',
       company: '',
       staminaMode: false,
+      persona: 'Standard',
     },
   });
 
   const handleFormSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true);
-    await onSubmit(values.role, values.industry, parseInt(values.numberOfQuestions, 10), values.staminaMode, values.company);
+    await onSubmit(values.role, values.industry, parseInt(values.numberOfQuestions, 10), values.staminaMode, values.persona, values.company);
   };
 
   return (
@@ -126,6 +128,45 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                           Long (10 Questions)
                         </FormLabel>
                       </FormItem>
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="persona"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel>Interviewer Persona</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+                    >
+                      <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has(:checked)]:border-primary">
+                         <User className="h-6 w-6"/>
+                         Standard
+                         <FormControl>
+                            <RadioGroupItem value="Standard" className="sr-only"/>
+                         </FormControl>
+                      </FormLabel>
+                      <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has(:checked)]:border-primary">
+                         <UserCheck className="h-6 w-6 text-green-500"/>
+                         Friendly
+                         <FormControl>
+                            <RadioGroupItem value="Friendly" className="sr-only"/>
+                         </FormControl>
+                      </FormLabel>
+                      <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has(:checked)]:border-primary">
+                         <UserX className="h-6 w-6 text-red-500"/>
+                         Strict & Technical
+                         <FormControl>
+                            <RadioGroupItem value="Strict & Technical" className="sr-only"/>
+                         </FormControl>
+                      </FormLabel>
                     </RadioGroup>
                   </FormControl>
                   <FormMessage />

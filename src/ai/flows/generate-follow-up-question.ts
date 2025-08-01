@@ -14,6 +14,7 @@ import {z} from 'genkit';
 const GenerateFollowUpQuestionInputSchema = z.object({
   question: z.string().describe('The original interview question asked.'),
   answer: z.string().describe("The student's answer to the question."),
+  persona: z.string().optional().describe('The selected interviewer persona.'),
 });
 export type GenerateFollowUpQuestionInput = z.infer<
   typeof GenerateFollowUpQuestionInputSchema
@@ -38,6 +39,12 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateFollowUpQuestionOutputSchema},
   model: 'googleai/gemini-2.0-flash',
   prompt: `You are an expert interviewer. Based on the user's answer to the previous question, ask a single, relevant follow-up question that digs deeper into their response.
+  
+  {{#if persona}}
+  You are adopting the following persona for this question: {{{persona}}}.
+  - If the persona is 'Friendly', ask the follow-up in a curious and encouraging tone.
+  - If the persona is 'Strict & Technical', ask a challenging follow-up that questions an assumption or asks for more specific technical details.
+  {{/if}}
 
   Original Question: {{{question}}}
   User's Answer: {{{answer}}}

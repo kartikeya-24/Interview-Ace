@@ -15,6 +15,7 @@ const GenerateReferenceAnswerInputSchema = z.object({
   question: z.string().describe('The interview question.'),
   role: z.string().describe('The role the student is interviewing for.'),
   industry: z.string().describe('The industry the student is interviewing in.'),
+  persona: z.string().optional().describe('The selected interviewer persona.'),
 });
 export type GenerateReferenceAnswerInput = z.infer<
   typeof GenerateReferenceAnswerInputSchema
@@ -43,6 +44,12 @@ const prompt = ai.definePrompt({
   The answer should be tailored for a candidate applying for the role of {{{role}}} in the {{{industry}}} industry.
   
   Structure the answer using the STAR method (Situation, Task, Action, Result) where applicable. Make it specific, professional, and demonstrate clear impact.
+  
+  {{#if persona}}
+  The question was asked by an interviewer with a '{{{persona}}}' persona. The ideal answer should reflect this.
+  - If the persona was 'Strict & Technical', the answer should be very data-driven and focus on quantifiable results.
+  - If the persona was 'Friendly', the answer can include more collaborative and team-oriented language.
+  {{/if}}
 
   Question: {{{question}}}
 

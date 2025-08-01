@@ -20,16 +20,18 @@ export default function Home() {
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [staminaMode, setStaminaMode] = useState(false);
+  const [persona, setPersona] = useState('Standard');
 
   const { toast } = useToast();
 
-  const handleStartInterview = async (role: string, industry: string, numberOfQuestions: number, staminaMode: boolean, company?: string) => {
+  const handleStartInterview = async (role: string, industry: string, numberOfQuestions: number, staminaMode: boolean, persona: string, company?: string) => {
     setStep('loading');
     setRole(role);
     setIndustry(industry);
     setStaminaMode(staminaMode);
+    setPersona(persona);
     try {
-      const { questions } = await getInterviewQuestions(role, industry, numberOfQuestions, company);
+      const { questions } = await getInterviewQuestions(role, industry, numberOfQuestions, persona, company);
       if (questions && questions.length > 0) {
         setSessions(questions.map(q => ({ question: q, answer: '', feedback: '' })));
         setCurrentQuestionIndex(0);
@@ -77,7 +79,7 @@ export default function Home() {
     setSessions(newSessions);
 
     try {
-      const { feedback, score } = await getAnswerFeedback(currentSession.question, answer, role, industry);
+      const { feedback, score } = await getAnswerFeedback(currentSession.question, answer, role, industry, persona);
       const updatedSessions = [...newSessions];
       updatedSessions[currentQuestionIndex] = { ...newSessions[currentQuestionIndex], feedback, score };
       setSessions(updatedSessions);
@@ -99,7 +101,7 @@ export default function Home() {
     if (!currentSession) return;
     
     try {
-        const { referenceAnswer } = await getReferenceAnswer(currentSession.question, role, industry);
+        const { referenceAnswer } = await getReferenceAnswer(currentSession.question, role, industry, persona);
         const updatedSessions = [...sessions];
         updatedSessions[currentQuestionIndex] = { ...currentSession, referenceAnswer };
         setSessions(updatedSessions);
@@ -120,7 +122,7 @@ export default function Home() {
       for (let i = 0; i < sessionsWithFeedback.length; i++) {
         const session = sessionsWithFeedback[i];
         if (session.answer && !session.feedback) {
-          const { feedback, score } = await getAnswerFeedback(session.question, session.answer, role, industry);
+          const { feedback, score } = await getAnswerFeedback(session.question, session.answer, role, industry, persona);
           sessionsWithFeedback[i] = { ...session, feedback, score };
         }
       }
@@ -154,7 +156,7 @@ export default function Home() {
     if (!currentSession || !currentSession.answer) return;
 
     try {
-      const { followUpQuestion } = await getFollowUpQuestion(currentSession.question, currentSession.answer);
+      const { followUpQuestion } = await getFollowUpQuestion(currentSession.question, currentSession.answer, persona);
       const followUpSession: InterviewSession = {
         question: followUpQuestion,
         answer: '',
@@ -182,6 +184,7 @@ export default function Home() {
     setIndustry('');
     setCurrentQuestionIndex(0);
     setStaminaMode(false);
+    setPersona('Standard');
     setStep('setup');
   };
 
