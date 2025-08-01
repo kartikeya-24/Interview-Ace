@@ -23,7 +23,13 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
     let isActive = true;
     setIsFetching(true);
     setAudioUrl(null);
+    
+    // Reset isPlaying state when text changes
+    if (audioRef.current) {
+        audioRef.current.pause();
+    }
     setIsPlaying(false);
+
 
     getTextToSpeech(text)
       .then(response => {
