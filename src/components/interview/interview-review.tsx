@@ -8,6 +8,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Download, RefreshCw, FileText, CheckCircle, MessageSquare, Sparkles, Trophy, Loader2 } from 'lucide-react';
 import { getOverallFeedback } from '@/app/actions';
 import { Skeleton } from '../ui/skeleton';
+import jsPDF from 'jspdf';
 
 type InterviewReviewProps = {
   sessions: InterviewSession[];
@@ -38,18 +39,62 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
   }, [sessions, role, industry]);
   
   const handleExport = () => {
-    const dataToExport = {
-      role,
-      industry,
-      sessions,
-      overallFeedback,
-      date: new Date().toISOString(),
-    };
-    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(dataToExport, null, 2))}`;
-    const link = document.createElement("a");
-    link.href = jsonString;
-    link.download = `interview-ace-session-${new Date().toISOString().split('T')[0]}.json`;
-    link.click();
+    const doc = new jsPDF();
+    
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.text("InterviewAce Session Review", 105, 20, { align: 'center' });
+
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Role: ${role}`, 20, 40);
+    doc.text(`Industry: ${industry}`, 20, 48);
+    doc.text(`Date: ${new Date().toLocaleDateString()}`, 20, 56);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text("Overall Performance Summary", 20, 70);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(12);
+    const splitFeedback = doc.splitTextToSize(overallFeedback, 170);
+    doc.text(splitFeedback, 20, 78);
+
+    let yPosition = doc.autoTable.previous.finalY || 110;
+    if (yPosition < 110) yPosition = 110;
+
+
+    sessions.forEach((session, index) => {
+      if (yPosition > 250) {
+        doc.addPage();
+        yPosition = 20;
+      }
+      
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      const questionText = `Question ${index + 1}: ${session.question}`;
+      const splitQuestion = doc.splitTextToSize(questionText, 170);
+      doc.text(splitQuestion, 20, yPosition);
+      yPosition += (splitQuestion.length * 7) + 5;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text("Your Answer:", 20, yPosition);
+      yPosition += 8;
+      doc.setFont('helvetica', 'normal');
+      const splitAnswer = doc.splitTextToSize(session.answer, 170);
+      doc.text(splitAnswer, 20, yPosition);
+      yPosition += (splitAnswer.length * 5) + 8;
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text("AI Feedback:", 20, yPosition);
+      yPosition += 8;
+      doc.setFont('helvetica', 'normal');
+      const splitSessionFeedback = doc.splitTextToSize(session.feedback, 170);
+      doc.text(splitSessionFeedback, 20, yPosition);
+      yPosition += (splitSessionFeedback.length * 5) + 15;
+    });
+
+    doc.save(`interview-ace-session-${new Date().toISOString().split('T')[0]}.pdf`);
   };
 
   return (
