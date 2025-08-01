@@ -67,15 +67,26 @@ const textToSpeechFlow = ai.defineFlow(
   },
   async (input) => {
     try {
+      let speechConfig;
+      if (input.persona === 'Friendly') {
+        speechConfig = {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: 'Algenib' },
+          },
+        };
+      } else {
+        speechConfig = {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: 'Arrakis' },
+          },
+        };
+      }
+
       const { media } = await ai.generate({
         model: 'googleai/gemini-2.5-flash-preview-tts',
         config: {
           responseModalities: ['AUDIO'],
-          speechConfig: {
-             voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: input.persona === 'Friendly' ? 'Algenib' : 'Arrakis' },
-             },
-          },
+          speechConfig,
         },
         prompt: input.text,
       });
