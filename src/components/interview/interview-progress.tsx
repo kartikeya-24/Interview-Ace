@@ -11,15 +11,10 @@ import { Skeleton } from '../ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { getTextToSpeech } from '@/app/actions';
 
-type AudioPlayerProps = {
-  text: string;
-  type: 'question' | 'feedback';
-};
-
-function AudioPlayer({ text, type }: AudioPlayerProps) {
+function AudioControl({ text, type }: { text: string; type: 'question' | 'feedback' }) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isFetching, setIsFetching] = useState(false);
+  const [isFetching, setIsFetching] = useState(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -28,29 +23,32 @@ function AudioPlayer({ text, type }: AudioPlayerProps) {
     let isActive = true;
     setIsFetching(true);
     setAudioUrl(null);
-    setIsPlaying(false);
 
     getTextToSpeech(text)
       .then(response => {
-        if(isActive) {
+        if (isActive) {
           setAudioUrl(response.media || null);
         }
       })
       .catch(err => {
         console.error(`Failed to fetch ${type} audio`, err);
-        if(isActive) {
+        if (isActive) {
           setAudioUrl(null);
         }
       })
       .finally(() => {
-         if(isActive) {
-            setIsFetching(false);
-         }
+        if (isActive) {
+          setIsFetching(false);
+        }
       });
       
-      return () => {
-        isActive = false;
+    return () => {
+      isActive = false;
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.src = '';
       }
+    };
   }, [text, type]);
 
   const handleTogglePlay = () => {
@@ -77,22 +75,21 @@ function AudioPlayer({ text, type }: AudioPlayerProps) {
   
   return (
     <div>
-        <audio
-            ref={audioRef}
-            src={audioUrl}
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            onEnded={() => setIsPlaying(false)}
-            hidden
-        />
-        <Button onClick={handleTogglePlay} variant="outline" size="sm">
-            {isPlaying ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
-            <span>{isPlaying ? 'Pause' : 'Play'} {type === 'question' ? 'Question' : 'Feedback'}</span>
-        </Button>
+      <audio
+        ref={audioRef}
+        src={audioUrl}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onEnded={() => setIsPlaying(false)}
+        hidden
+      />
+      <Button onClick={handleTogglePlay} variant="outline" size="sm">
+        {isPlaying ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
+        <span>{isPlaying ? 'Pause' : 'Play'} {type === 'question' ? 'Question' : 'Feedback'}</span>
+      </Button>
     </div>
   );
 }
-
 
 type InterviewProgressProps = {
   session: InterviewSession;
@@ -236,7 +233,7 @@ export function InterviewProgress({
             </span>
           </CardTitle>
           <div className="pt-2">
-            <AudioPlayer text={session.question} type="question" />
+            <AudioControl key={`question-${currentQuestionIndex}`} text={session.question} type="question" />
           </div>
         </CardHeader>
         <CardContent>
@@ -286,7 +283,7 @@ export function InterviewProgress({
               </div>
             </CardTitle>
              <div className="pt-2">
-                {session.feedback && !isSubmitting && <AudioPlayer text={session.feedback} type="feedback" />}
+                {session.feedback && !isSubmitting && <AudioControl key={`feedback-${currentQuestionIndex}`} text={session.feedback} type="feedback" />}
             </div>
           </CardHeader>
           <CardContent className="min-h-[100px]">
