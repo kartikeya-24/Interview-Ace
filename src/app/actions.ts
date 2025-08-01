@@ -2,8 +2,11 @@
 
 import { generateInterviewQuestions } from '@/ai/flows/generate-interview-questions';
 import { generateAnswerFeedback } from '@/ai/flows/generate-answer-feedback';
+import { generateOverallFeedback } from '@/ai/flows/generate-overall-feedback';
 import type { GenerateInterviewQuestionsOutput } from '@/ai/flows/generate-interview-questions';
 import type { GenerateAnswerFeedbackOutput } from '@/ai/flows/generate-answer-feedback';
+import type { GenerateOverallFeedbackOutput, InterviewSession } from '@/ai/flows/generate-overall-feedback';
+
 
 export async function getInterviewQuestions(
   role: string,
@@ -33,5 +36,21 @@ export async function getAnswerFeedback(
     role,
     industry,
     referenceAnswer,
+  });
+}
+
+export async function getOverallFeedback(
+  sessions: InterviewSession[],
+  role: string,
+  industry: string
+): Promise<GenerateOverallFeedbackOutput> {
+  if (!sessions || sessions.length === 0 || !role || !industry) {
+    throw new Error('Sessions, role, and industry are required.');
+  }
+
+  return await generateOverallFeedback({
+    sessions,
+    role,
+    industry,
   });
 }

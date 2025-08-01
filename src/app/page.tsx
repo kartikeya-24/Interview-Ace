@@ -29,7 +29,7 @@ export default function Home() {
     try {
       const { questions } = await getInterviewQuestions(role, industry);
       if (questions && questions.length > 0) {
-        setSessions(questions.map(q => ({ question: q })));
+        setSessions(questions.map(q => ({ question: q, answer: '', feedback: '' })));
         setCurrentQuestionIndex(0);
         setStep('interview');
       } else {
@@ -112,6 +112,7 @@ export default function Home() {
       case 'interview':
         return (
           <InterviewProgress
+            key={currentQuestionIndex}
             session={sessions[currentQuestionIndex]}
             currentQuestionIndex={currentQuestionIndex}
             totalQuestions={sessions.length}

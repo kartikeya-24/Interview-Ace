@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { InterviewSession } from './types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Loader2, Sparkles, MessageSquareQuote } from 'lucide-react';
+import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 
 type InterviewProgressProps = {
   session: InterviewSession;
@@ -24,20 +25,87 @@ export function InterviewProgress({
   onSubmitAnswer,
   onNextQuestion,
 }: InterviewProgressProps) {
-  const [answer, setAnswer] = useState('');
+  const [answer, setAnswer] = useState(session.answer || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [isSpeechRecognitionSupported, setIsSpeechRecognitionSupported] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
   const progressValue = ((currentQuestionIndex + 1) / totalQuestions) * 100;
 
   useEffect(() => {
-    setAnswer('');
-  }, [currentQuestionIndex]);
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setIsSpeechRecognitionSupported(false);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    recognition.onresult = (event) => {
+      let interimTranscript = '';
+      let finalTranscript = '';
+      for (let i = event.resultIndex; i < event.results.length; ++i) {
+        if (event.results[i].isFinal) {
+          finalTranscript += event.results[i][0].transcript;
+        } else {
+          interimTranscript += event.results[i][0].transcript;
+        }
+      }
+      setAnswer(prev => (prev + finalTranscript + interimTranscript).trimStart());
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        setError("Microphone access was denied. Please enable it in your browser settings to use the recording feature.");
+      } else {
+        setError(`Speech recognition error: ${event.error}`);
+      }
+      setIsRecording(false);
+    };
+
+    recognitionRef.current = recognition;
+
+    return () => {
+      recognition.stop();
+    };
+  }, []);
+
+  const toggleRecording = () => {
+    if (!recognitionRef.current) return;
+
+    if (isRecording) {
+      recognitionRef.current.stop();
+      setIsRecording(false);
+    } else {
+        navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(() => {
+            setError(null);
+            recognitionRef.current?.start();
+            setIsRecording(true);
+        })
+        .catch(() => {
+            setError("Microphone access was denied. Please enable it in your browser settings to use the recording feature.");
+        });
+    }
+  };
 
   const handleSubmit = async () => {
     if (!answer.trim()) return;
     setIsSubmitting(true);
+    if(isRecording) {
+      recognitionRef.current?.stop();
+      setIsRecording(false);
+    }
     await onSubmitAnswer(answer);
     setIsSubmitting(false);
   };
+
+  const isInputDisabled = !!session.feedback || isSubmitting;
 
   return (
     <div className="w-full max-w-3xl space-y-6">
@@ -58,26 +126,39 @@ export function InterviewProgress({
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {error && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Error</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
           <Textarea
-            placeholder="Type your answer here..."
+            placeholder={isRecording ? "Listening..." : "Type or record your answer here..."}
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
             rows={6}
             className="text-base"
-            disabled={!!session.feedback || isSubmitting}
+            disabled={isInputDisabled}
           />
         </CardContent>
-        <CardFooter className="flex justify-end">
-          <Button onClick={handleSubmit} disabled={!answer.trim() || isSubmitting || !!session.feedback}>
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Getting Feedback...
-              </>
-            ) : (
-              'Get Feedback'
+        <CardFooter className="flex flex-col sm:flex-row justify-end gap-2">
+            {isSpeechRecognitionSupported && (
+                 <Button onClick={toggleRecording} variant="outline" disabled={isInputDisabled} className="w-full sm:w-auto">
+                    {isRecording ? <MicOff className="mr-2"/> : <Mic className="mr-2"/>}
+                    {isRecording ? 'Stop Recording' : 'Record Answer'}
+                 </Button>
             )}
-          </Button>
+            <Button onClick={handleSubmit} disabled={!answer.trim() || isSubmitting || !!session.feedback} className="w-full sm:w-auto">
+                {isSubmitting ? (
+                <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Getting Feedback...
+                </>
+                ) : (
+                'Get Feedback'
+                )}
+            </Button>
         </CardFooter>
       </Card>
 

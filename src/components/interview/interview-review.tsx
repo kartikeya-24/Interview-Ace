@@ -1,10 +1,13 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import type { InterviewSession } from './types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Download, RefreshCw, FileText, CheckCircle, MessageSquare, Sparkles } from 'lucide-react';
+import { Download, RefreshCw, FileText, CheckCircle, MessageSquare, Sparkles, Trophy, Loader2 } from 'lucide-react';
+import { getOverallFeedback } from '@/app/actions';
+import { Skeleton } from '../ui/skeleton';
 
 type InterviewReviewProps = {
   sessions: InterviewSession[];
@@ -14,12 +17,32 @@ type InterviewReviewProps = {
 };
 
 export function InterviewReview({ sessions, role, industry, onRestart }: InterviewReviewProps) {
+  const [overallFeedback, setOverallFeedback] = useState('');
+  const [isLoadingFeedback, setIsLoadingFeedback] = useState(true);
+
+  useEffect(() => {
+    const fetchOverallFeedback = async () => {
+      setIsLoadingFeedback(true);
+      try {
+        const result = await getOverallFeedback(sessions, role, industry);
+        setOverallFeedback(result.feedback);
+      } catch (error) {
+        console.error("Failed to get overall feedback", error);
+        setOverallFeedback("Could not generate overall feedback for this session.");
+      } finally {
+        setIsLoadingFeedback(false);
+      }
+    };
+
+    fetchOverallFeedback();
+  }, [sessions, role, industry]);
   
   const handleExport = () => {
     const dataToExport = {
       role,
       industry,
       sessions,
+      overallFeedback,
       date: new Date().toISOString(),
     };
     const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(dataToExport, null, 2))}`;
@@ -52,6 +75,26 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
                     Export Session
                 </Button>
             </div>
+        </CardContent>
+      </Card>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+            <Trophy className="h-7 w-7 text-yellow-500" />
+            Overall Performance Summary
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoadingFeedback ? (
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+            </div>
+          ) : (
+            <p className="whitespace-pre-wrap">{overallFeedback}</p>
+          )}
         </CardContent>
       </Card>
 
