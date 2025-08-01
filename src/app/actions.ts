@@ -3,9 +3,11 @@
 import { generateInterviewQuestions } from '@/ai/flows/generate-interview-questions';
 import { generateAnswerFeedback } from '@/ai/flows/generate-answer-feedback';
 import { generateOverallFeedback } from '@/ai/flows/generate-overall-feedback';
+import { generateFollowUpQuestion } from '@/ai/flows/generate-follow-up-question';
 import type { GenerateInterviewQuestionsOutput } from '@/ai/flows/generate-interview-questions';
 import type { GenerateAnswerFeedbackOutput } from '@/ai/flows/generate-answer-feedback';
 import type { GenerateOverallFeedbackOutput, InterviewSession } from '@/ai/flows/generate-overall-feedback';
+import type { GenerateFollowUpQuestionOutput } from '@/ai/flows/generate-follow-up-question';
 
 
 export async function getInterviewQuestions(
@@ -55,4 +57,15 @@ export async function getOverallFeedback(
     role,
     industry,
   });
+}
+
+export async function getFollowUpQuestion(
+    question: string,
+    answer: string
+): Promise<GenerateFollowUpQuestionOutput> {
+    if(!question || !answer) {
+        throw new Error('Question and answer are required.');
+    }
+
+    return await generateFollowUpQuestion({question, answer});
 }

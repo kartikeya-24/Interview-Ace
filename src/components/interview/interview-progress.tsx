@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle } from 'lucide-react';
+import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 
@@ -16,6 +16,7 @@ type InterviewProgressProps = {
   totalQuestions: number;
   onSubmitAnswer: (answer: string) => Promise<void>;
   onNextQuestion: () => void;
+  onFollowUp: () => Promise<void>;
 };
 
 export function InterviewProgress({
@@ -24,9 +25,11 @@ export function InterviewProgress({
   totalQuestions,
   onSubmitAnswer,
   onNextQuestion,
+  onFollowUp,
 }: InterviewProgressProps) {
   const [answer, setAnswer] = useState(session.answer || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGettingFollowUp, setIsGettingFollowUp] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isSpeechRecognitionSupported, setIsSpeechRecognitionSupported] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +107,12 @@ export function InterviewProgress({
     await onSubmitAnswer(answer);
     setIsSubmitting(false);
   };
+  
+  const handleFollowUp = async () => {
+    setIsGettingFollowUp(true);
+    await onFollowUp();
+    setIsGettingFollowUp(false);
+  }
 
   const isInputDisabled = !!session.feedback || isSubmitting;
 
@@ -112,7 +121,7 @@ export function InterviewProgress({
       <div>
         <div className="flex justify-between items-center mb-2">
             <p className="text-sm font-medium text-primary">
-                Question {currentQuestionIndex + 1} of {totalQuestions}
+                Question {currentQuestionIndex + 1} of {totalQuestions} {session.isFollowUp && '(Follow-up)'}
             </p>
         </div>
         <Progress value={progressValue} className="w-full" />
@@ -182,7 +191,20 @@ export function InterviewProgress({
             )}
           </CardContent>
           {session.feedback && !isSubmitting && (
-            <CardFooter className="flex justify-end">
+            <CardFooter className="flex flex-col sm:flex-row justify-end gap-2">
+                <Button onClick={handleFollowUp} variant="outline" disabled={isGettingFollowUp}>
+                  {isGettingFollowUp ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <CornerDownLeft className="mr-2"/>
+                      Ask Follow-up
+                    </>
+                  )}
+                </Button>
                 <Button onClick={onNextQuestion}>
                 {currentQuestionIndex < totalQuestions - 1 ? 'Next Question' : 'Finish Interview'}
                 </Button>

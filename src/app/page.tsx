@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast"
-import { getInterviewQuestions, getAnswerFeedback } from '@/app/actions';
+import { getInterviewQuestions, getAnswerFeedback, getFollowUpQuestion } from '@/app/actions';
 
 import type { InterviewSession } from '@/components/interview/types';
 import { InterviewHeader } from '@/components/interview/interview-header';
@@ -85,6 +85,33 @@ export default function Home() {
     }
   };
 
+  const handleFollowUpQuestion = async () => {
+    const currentSession = sessions[currentQuestionIndex];
+    if (!currentSession || !currentSession.answer) return;
+
+    try {
+      const { followUpQuestion } = await getFollowUpQuestion(currentSession.question, currentSession.answer);
+      const followUpSession: InterviewSession = {
+        question: followUpQuestion,
+        answer: '',
+        feedback: '',
+        isFollowUp: true,
+      };
+
+      const newSessions = [...sessions];
+      newSessions.splice(currentQuestionIndex + 1, 0, followUpSession);
+      setSessions(newSessions);
+      handleNextQuestion();
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to generate a follow-up question.",
+      });
+    }
+  };
+
   const handleRestart = () => {
     setSessions([]);
     setRole('');
@@ -118,6 +145,7 @@ export default function Home() {
             totalQuestions={sessions.length}
             onSubmitAnswer={handleAnswerSubmit}
             onNextQuestion={handleNextQuestion}
+            onFollowUp={handleFollowUpQuestion}
           />
         );
       case 'review':
