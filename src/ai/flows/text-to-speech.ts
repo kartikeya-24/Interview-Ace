@@ -34,7 +34,7 @@ const textToSpeechFlow = ai.defineFlow(
   },
   async (query) => {
     try {
-      if (!query) {
+      if (!query || query.trim() === '') {
         console.warn('[TTS Flow] Received an empty query. Skipping generation.');
         return { media: undefined };
       }
