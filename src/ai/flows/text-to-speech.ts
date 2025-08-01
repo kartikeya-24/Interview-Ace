@@ -45,11 +45,13 @@ const textToSpeechFlow = ai.defineFlow(
         model: googleAI.model('gemini-2.5-flash-preview-tts'),
         config: {
           responseModalities: ['AUDIO'],
+        },
+        prompt: query,
+        custom: {
           speechConfig: {
             audioEncoding: 'MP3'
           },
-        },
-        prompt: query,
+        }
       });
 
       if (!media?.url) {
