@@ -49,6 +49,8 @@ export function InterviewProgress({
         .then(response => {
           if (response.media) {
             setAudioUrl(response.media);
+          } else {
+            console.warn("No audio media returned for the question.");
           }
         })
         .catch(err => {
@@ -139,7 +141,7 @@ export function InterviewProgress({
   
   const playAudio = () => {
     if (audioRef.current) {
-        audioRef.current.play();
+        audioRef.current.play().catch(e => console.error("Error playing audio:", e));
     }
   }
 
