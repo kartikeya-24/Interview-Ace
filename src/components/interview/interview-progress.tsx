@@ -24,12 +24,10 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
     setIsFetching(true);
     setAudioUrl(null);
     
-    // Reset isPlaying state when text changes
     if (audioRef.current) {
         audioRef.current.pause();
     }
     setIsPlaying(false);
-
 
     getTextToSpeech(text)
       .then(response => {
@@ -55,6 +53,7 @@ function AudioControl({ text, type }: { text: string; type: 'question' | 'feedba
       isActive = false;
       if (audioRef.current) {
         audioRef.current.pause();
+        audioRef.current.src = "";
       }
     };
   }, [text, type]);
@@ -128,11 +127,9 @@ export function InterviewProgress({
   const progressValue = ((currentQuestionIndex + 1) / totalQuestions) * 100;
 
   useEffect(() => {
-    // Reset answer when the question changes
     setAnswer('');
   }, [session.question]);
   
-  // Effect for setting up speech recognition
   useEffect(() => {
     if (typeof window !== 'undefined') {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
