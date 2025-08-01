@@ -6,20 +6,22 @@ import { z } from 'zod';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lightbulb, Loader2 } from 'lucide-react';
+import { Lightbulb, Loader2, BrainCircuit } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 
 const formSchema = z.object({
   role: z.string().min(2, { message: 'Role must be at least 2 characters.' }).max(50),
   industry: z.string().min(2, { message: 'Industry must be at least 2 characters.' }).max(50),
   numberOfQuestions: z.string(),
   company: z.string().optional(),
+  staminaMode: z.boolean().default(false),
 });
 
 type InterviewSetupProps = {
-  onSubmit: (role: string, industry: string, numberOfQuestions: number, company?: string) => Promise<void>;
+  onSubmit: (role: string, industry: string, numberOfQuestions: number, staminaMode: boolean, company?: string) => Promise<void>;
 };
 
 export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
@@ -31,12 +33,13 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
       industry: '',
       numberOfQuestions: '5',
       company: '',
+      staminaMode: false,
     },
   });
 
   const handleFormSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true);
-    await onSubmit(values.role, values.industry, parseInt(values.numberOfQuestions, 10), values.company);
+    await onSubmit(values.role, values.industry, parseInt(values.numberOfQuestions, 10), values.staminaMode, values.company);
   };
 
   return (
@@ -126,6 +129,29 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                     </RadioGroup>
                   </FormControl>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="staminaMode"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                        <FormLabel className="text-base flex items-center gap-2">
+                           <BrainCircuit className="h-5 w-5 text-primary" />
+                           Stamina Mode
+                        </FormLabel>
+                        <FormDescription>
+                         Answer questions back-to-back. Get all feedback at the end.
+                        </FormDescription>
+                    </div>
+                    <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                    </FormControl>
                 </FormItem>
               )}
             />

@@ -19,13 +19,15 @@ export default function Home() {
   const [industry, setIndustry] = useState('');
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [staminaMode, setStaminaMode] = useState(false);
 
   const { toast } = useToast();
 
-  const handleStartInterview = async (role: string, industry: string, numberOfQuestions: number, company?: string) => {
+  const handleStartInterview = async (role: string, industry: string, numberOfQuestions: number, staminaMode: boolean, company?: string) => {
     setStep('loading');
     setRole(role);
     setIndustry(industry);
+    setStaminaMode(staminaMode);
     try {
       const { questions } = await getInterviewQuestions(role, industry, numberOfQuestions, company);
       if (questions && questions.length > 0) {
@@ -51,7 +53,22 @@ export default function Home() {
     }
   };
 
+  const handleStaminaModeSubmit = (answer: string) => {
+    const currentSession = sessions[currentQuestionIndex];
+    if (!currentSession) return;
+
+    let newSessions = [...sessions];
+    newSessions[currentQuestionIndex] = { ...currentSession, answer };
+    setSessions(newSessions);
+    handleNextQuestion();
+  }
+
   const handleAnswerSubmit = async (answer: string) => {
+    if (staminaMode) {
+      handleStaminaModeSubmit(answer);
+      return;
+    }
+
     const currentSession = sessions[currentQuestionIndex];
     if (!currentSession) return;
 
@@ -95,12 +112,40 @@ export default function Home() {
          });
     }
   };
+  
+  const generateAllFeedback = async () => {
+    setStep('loading');
+    let sessionsWithFeedback = [...sessions];
+    try {
+      for (let i = 0; i < sessionsWithFeedback.length; i++) {
+        const session = sessionsWithFeedback[i];
+        if (session.answer && !session.feedback) {
+          const { feedback, score } = await getAnswerFeedback(session.question, session.answer, role, industry);
+          sessionsWithFeedback[i] = { ...session, feedback, score };
+        }
+      }
+      setSessions(sessionsWithFeedback);
+    } catch (error) {
+       console.error("Error generating feedback for all sessions", error);
+       toast({
+         variant: "destructive",
+         title: "Error",
+         description: "An error occurred while generating your feedback.",
+       });
+    } finally {
+        setStep('review');
+    }
+  }
 
   const handleNextQuestion = () => {
     if (currentQuestionIndex < sessions.length - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
     } else {
-      setStep('review');
+       if (staminaMode) {
+        generateAllFeedback();
+       } else {
+        setStep('review');
+       }
     }
   };
 
@@ -136,6 +181,7 @@ export default function Home() {
     setRole('');
     setIndustry('');
     setCurrentQuestionIndex(0);
+    setStaminaMode(false);
     setStep('setup');
   };
 
@@ -166,6 +212,7 @@ export default function Home() {
             onNextQuestion={handleNextQuestion}
             onFollowUp={handleFollowUpQuestion}
             onShowIdealAnswer={handleShowIdealAnswer}
+            staminaMode={staminaMode}
           />
         );
       case 'review':

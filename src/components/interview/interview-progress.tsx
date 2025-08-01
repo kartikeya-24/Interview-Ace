@@ -14,6 +14,7 @@ type InterviewProgressProps = {
   session: InterviewSession;
   currentQuestionIndex: number;
   totalQuestions: number;
+  staminaMode: boolean;
   onSubmitAnswer: (answer: string) => Promise<void>;
   onNextQuestion: () => void;
   onFollowUp: () => Promise<void>;
@@ -24,6 +25,7 @@ export function InterviewProgress({
   session,
   currentQuestionIndex,
   totalQuestions,
+  staminaMode,
   onSubmitAnswer,
   onNextQuestion,
   onFollowUp,
@@ -138,6 +140,8 @@ export function InterviewProgress({
   }
 
   const isInputDisabled = !!session.feedback || isSubmitting;
+  const showFeedback = !staminaMode && (isSubmitting || session.feedback);
+  const showIdealAnswer = !staminaMode && session.feedback && !isSubmitting;
 
   return (
     <div className="w-full max-w-3xl space-y-6">
@@ -187,8 +191,10 @@ export function InterviewProgress({
                 {isSubmitting ? (
                 <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Getting Feedback...
+                    {staminaMode ? 'Submitting...' : 'Getting Feedback...'}
                 </>
+                ) : staminaMode ? (
+                  currentQuestionIndex < totalQuestions - 1 ? 'Next Question' : 'Finish & Review'
                 ) : (
                 'Get Feedback'
                 )}
@@ -196,7 +202,7 @@ export function InterviewProgress({
         </CardFooter>
       </Card>
 
-      {(isSubmitting || session.feedback) && (
+      {showFeedback && (
         <Card className="bg-card">
           <CardHeader>
             <CardTitle className="font-headline text-xl flex items-center justify-between gap-2 text-accent-foreground">
@@ -240,7 +246,7 @@ export function InterviewProgress({
         </Card>
       )}
 
-      {session.feedback && !isSubmitting && (
+      {showIdealAnswer && (
         <Card>
             <CardHeader>
                 <CardTitle className="font-headline text-xl flex items-center gap-2 text-primary">
