@@ -27,7 +27,7 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
     const fetchOverallFeedback = async () => {
       setIsLoadingFeedback(true);
       try {
-        const result = await getOverallfeedback(sessions, role, industry);
+        const result = await getOverallFeedback(sessions, role, industry);
         setOverallFeedback(result.feedback);
       } catch (error) {
         console.error("Failed to get overall feedback", error);
