@@ -11,12 +11,13 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { googleAI } from '@genkit-ai/googleai';
+import wav from 'wav';
 
 const TextToSpeechInputSchema = z.string();
 export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
 
 const TextToSpeechOutputSchema = z.object({
-  media: z.string().describe('Base64 encoded audio data URI.').optional(),
+  media: z.string().describe('Base64 encoded WAV audio data URI.').optional(),
 });
 export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
 
@@ -25,6 +26,35 @@ export async function textToSpeech(
 ): Promise<TextToSpeechOutput> {
   return textToSpeechFlow(input);
 }
+
+// Helper function to convert raw PCM audio data to WAV format.
+async function toWav(
+  pcmData: Buffer,
+  channels = 1,
+  rate = 24000, // The TTS model returns audio at a 24000 sample rate.
+  sampleWidth = 2
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const writer = new wav.Writer({
+      channels,
+      sampleRate: rate,
+      bitDepth: sampleWidth * 8,
+    });
+
+    const bufs: Buffer[] = [];
+    writer.on('error', reject);
+    writer.on('data', (chunk) => {
+      bufs.push(chunk);
+    });
+    writer.on('end', () => {
+      resolve(Buffer.concat(bufs).toString('base64'));
+    });
+
+    writer.write(pcmData);
+    writer.end();
+  });
+}
+
 
 const textToSpeechFlow = ai.defineFlow(
   {
@@ -54,9 +84,23 @@ const textToSpeechFlow = ai.defineFlow(
         return { media: undefined };
       }
       
-      console.log('[TTS Flow] Successfully received media data URI.');
+      console.log('[TTS Flow] Successfully received raw media data. Converting to WAV...');
+      
+      // The media.url is a data URI with raw PCM data. We need to extract it.
+      const audioBuffer = Buffer.from(
+        media.url.substring(media.url.indexOf(',') + 1),
+        'base64'
+      );
+      
+      // Convert the raw PCM audio to a WAV file encoded in Base64.
+      const wavBase64 = await toWav(audioBuffer);
+      
+      const wavDataUri = `data:audio/wav;base64,${wavBase64}`;
+      
+      console.log(`[TTS Flow] Successfully converted to WAV. Returning data URI.`);
+      
       return {
-        media: media.url,
+        media: wavDataUri,
       };
 
     } catch (err: any) {
