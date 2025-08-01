@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft } from 'lucide-react';
+import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, PlayCircle, Volume2 } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { getTextToSpeech } from '@/app/actions';
 
 type InterviewProgressProps = {
   session: InterviewSession;
@@ -33,9 +34,29 @@ export function InterviewProgress({
   const [isRecording, setIsRecording] = useState(false);
   const [isSpeechRecognitionSupported, setIsSpeechRecognitionSupported] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [isFetchingAudio, setIsFetchingAudio] = useState(true);
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressValue = ((currentQuestionIndex + 1) / totalQuestions) * 100;
+
+  useEffect(() => {
+    if (session.question) {
+      setIsFetchingAudio(true);
+      setAudioUrl(null);
+      getTextToSpeech(session.question)
+        .then(response => {
+          setAudioUrl(response.media);
+        })
+        .catch(err => {
+          console.error("Failed to fetch audio", err);
+        })
+        .finally(() => {
+          setIsFetchingAudio(false);
+        });
+    }
+  }, [session.question]);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -113,6 +134,12 @@ export function InterviewProgress({
     await onFollowUp();
     setIsGettingFollowUp(false);
   }
+  
+  const playAudio = () => {
+    if (audioRef.current) {
+        audioRef.current.play();
+    }
+  }
 
   const isInputDisabled = !!session.feedback || isSubmitting;
 
@@ -123,6 +150,11 @@ export function InterviewProgress({
             <p className="text-sm font-medium text-primary">
                 Question {currentQuestionIndex + 1} of {totalQuestions} {session.isFollowUp && '(Follow-up)'}
             </p>
+             {audioUrl && !isFetchingAudio && (
+                <Button variant="ghost" size="icon" onClick={playAudio} aria-label="Play question audio">
+                    <Volume2 className="h-5 w-5" />
+                </Button>
+            )}
         </div>
         <Progress value={progressValue} className="w-full" />
       </div>
@@ -131,8 +163,11 @@ export function InterviewProgress({
         <CardHeader>
           <CardTitle className="font-headline text-2xl flex items-start gap-3">
             <MessageSquareQuote className="h-8 w-8 text-primary mt-1 flex-shrink-0" />
-            <span>{session.question}</span>
+            <span>
+                {isFetchingAudio ? <Skeleton className="h-8 w-3/4" /> : session.question}
+            </span>
           </CardTitle>
+          {audioUrl && <audio ref={audioRef} src={audioUrl} autoPlay />}
         </CardHeader>
         <CardContent>
           {error && (
