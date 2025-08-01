@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast"
-import { getInterviewQuestions, getAnswerFeedback, getFollowUpQuestion } from '@/app/actions';
+import { getInterviewQuestions, getAnswerFeedback, getFollowUpQuestion, getReferenceAnswer } from '@/app/actions';
 
 import type { InterviewSession } from '@/components/interview/types';
 import { InterviewHeader } from '@/components/interview/interview-header';
@@ -76,6 +76,25 @@ export default function Home() {
        setSessions(updatedSessions);
     }
   };
+  
+  const handleShowIdealAnswer = async () => {
+    const currentSession = sessions[currentQuestionIndex];
+    if (!currentSession) return;
+    
+    try {
+        const { referenceAnswer } = await getReferenceAnswer(currentSession.question, role, industry);
+        const updatedSessions = [...sessions];
+        updatedSessions[currentQuestionIndex] = { ...currentSession, referenceAnswer };
+        setSessions(updatedSessions);
+    } catch (error) {
+         console.error(error);
+         toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Failed to generate the ideal answer. Please try again.",
+         });
+    }
+  };
 
   const handleNextQuestion = () => {
     if (currentQuestionIndex < sessions.length - 1) {
@@ -146,6 +165,7 @@ export default function Home() {
             onSubmitAnswer={handleAnswerSubmit}
             onNextQuestion={handleNextQuestion}
             onFollowUp={handleFollowUpQuestion}
+            onShowIdealAnswer={handleShowIdealAnswer}
           />
         );
       case 'review':

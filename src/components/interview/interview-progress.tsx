@@ -6,89 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, Play, Pause } from 'lucide-react';
+import { Loader2, Sparkles, MessageSquareQuote, Mic, MicOff, AlertCircle, CornerDownLeft, Lightbulb } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { getTextToSpeech } from '@/app/actions';
-
-function QuestionAudioPlayer({ text }: { text: string }) {
-  const [audioData, setAudioData] = useState<string | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isFetching, setIsFetching] = useState(false);
-  const audioRef = useRef<HTMLAudioElement>(null);
-
-  useEffect(() => {
-    let isActive = true;
-    
-    if (text) {
-      setIsFetching(true);
-      setAudioData(null);
-      
-      getTextToSpeech(text)
-        .then(response => {
-          if (isActive && response?.media) {
-            setAudioData(response.media);
-          } else if (isActive) {
-            console.error('Failed to get audio: No media in response.');
-            setAudioData(null);
-          }
-        })
-        .catch(err => {
-          console.error(`Failed to fetch question audio:`, err);
-          if (isActive) setAudioData(null);
-        })
-        .finally(() => {
-          if (isActive) setIsFetching(false);
-        });
-    }
-
-    return () => { 
-      isActive = false; 
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-    };
-  }, [text]);
-
-  const handleTogglePlay = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-    } else {
-      audioRef.current.play().catch(e => console.error("Error playing audio:", e));
-    }
-  };
-  
-  if (isFetching) {
-    return (
-      <Button variant="outline" size="sm" disabled>
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        Generating Audio...
-      </Button>
-    );
-  }
-
-  if (!audioData) {
-    return null; // Don't render anything if there's no audio
-  }
-  
-  return (
-    <>
-      <audio
-        ref={audioRef}
-        src={audioData}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        onEnded={() => setIsPlaying(false)}
-        hidden
-      />
-      <Button onClick={handleTogglePlay} variant="outline" size="sm">
-        {isPlaying ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
-        <span>{isPlaying ? 'Pause' : 'Play Question'}</span>
-      </Button>
-    </>
-  );
-}
 
 type InterviewProgressProps = {
   session: InterviewSession;
@@ -97,6 +17,7 @@ type InterviewProgressProps = {
   onSubmitAnswer: (answer: string) => Promise<void>;
   onNextQuestion: () => void;
   onFollowUp: () => Promise<void>;
+  onShowIdealAnswer: () => Promise<void>;
 };
 
 export function InterviewProgress({
@@ -106,10 +27,12 @@ export function InterviewProgress({
   onSubmitAnswer,
   onNextQuestion,
   onFollowUp,
+  onShowIdealAnswer,
 }: InterviewProgressProps) {
   const [answer, setAnswer] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGettingFollowUp, setIsGettingFollowUp] = useState(false);
+  const [isGettingIdealAnswer, setIsGettingIdealAnswer] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isSpeechRecognitionSupported, setIsSpeechRecognitionSupported] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -208,6 +131,12 @@ export function InterviewProgress({
     setIsGettingFollowUp(false);
   }
   
+  const handleShowIdealAnswer = async () => {
+    setIsGettingIdealAnswer(true);
+    await onShowIdealAnswer();
+    setIsGettingIdealAnswer(false);
+  }
+
   const isInputDisabled = !!session.feedback || isSubmitting;
 
   return (
@@ -229,9 +158,6 @@ export function InterviewProgress({
                 {session.question}
             </span>
           </CardTitle>
-          <div className="pt-2">
-            <QuestionAudioPlayer key={`question-audio-${currentQuestionIndex}`} text={session.question} />
-          </div>
         </CardHeader>
         <CardContent>
           {error && (
@@ -293,7 +219,7 @@ export function InterviewProgress({
           </CardContent>
           {session.feedback && !isSubmitting && (
             <CardFooter className="flex flex-col sm:flex-row justify-end gap-2">
-                <Button onClick={handleFollowUp} variant="outline" disabled={isGettingFollowUp}>
+                <Button onClick={handleFollowUp} variant="outline" disabled={isGettingFollowUp || !!session.referenceAnswer}>
                   {isGettingFollowUp ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -313,6 +239,38 @@ export function InterviewProgress({
           )}
         </Card>
       )}
+
+      {session.feedback && !isSubmitting && (
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline text-xl flex items-center gap-2 text-primary">
+                    <Lightbulb className="h-6 w-6 text-amber-400" />
+                    Ideal Answer
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+            {session.referenceAnswer ? (
+                <p className="whitespace-pre-wrap text-card-foreground/90">{session.referenceAnswer}</p>
+            ) : (
+                 isGettingIdealAnswer ? (
+                    <div className="space-y-2">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-3/4" />
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-center text-center gap-4">
+                        <p className="text-muted-foreground">Want to see how an expert would answer this question?</p>
+                        <Button onClick={handleShowIdealAnswer} variant="secondary">
+                            <Sparkles className="mr-2 h-4 w-4" />
+                            Show Ideal Answer
+                        </Button>
+                    </div>
+                )
+            )}
+            </CardContent>
+        </Card>
+      )}
     </div>
   );
- 
+}

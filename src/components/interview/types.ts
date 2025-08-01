@@ -10,4 +10,5 @@ export type InterviewSession = {
   feedback: string;
   isFollowUp?: boolean;
   score?: Score;
+  referenceAnswer?: string;
 };
