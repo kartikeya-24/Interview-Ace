@@ -65,7 +65,7 @@ export function InterviewProgress({
   useEffect(() => {
     if (audioUrl && audioRef.current) {
         audioRef.current.play().catch(e => {
-            console.error("Autoplay was prevented.", e)
+            console.error("Autoplay was prevented. A user interaction might be needed.", e)
         });
     }
   }, [audioUrl]);
