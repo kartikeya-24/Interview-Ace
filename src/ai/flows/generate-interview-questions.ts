@@ -15,6 +15,7 @@ const GenerateInterviewQuestionsInputSchema = z.object({
   role: z.string().describe('The role for which interview questions should be generated.'),
   industry: z.string().describe('The industry for which interview questions should be generated.'),
   numberOfQuestions: z.number().describe('The number of interview questions to generate.'),
+  resume: z.string().optional().describe('The text of the candidate\'s resume.'),
 });
 
 export type GenerateInterviewQuestionsInput = z.infer<typeof GenerateInterviewQuestionsInputSchema>;
@@ -35,7 +36,17 @@ const generateInterviewQuestionsPrompt = ai.definePrompt({
   output: {schema: GenerateInterviewQuestionsOutputSchema},
   prompt: `You are an expert career coach specializing in interview preparation.
 
-  Generate a list of {{numberOfQuestions}} interview questions for a candidate applying for the role of {{role}} in the {{industry}} industry.  Incorporate common behavioral questions, technical questions (if applicable to the role), and questions designed to assess the candidate's understanding of the industry.
+  Generate a list of {{numberOfQuestions}} interview questions for a candidate applying for the role of {{role}} in the {{industry}} industry.
+  
+  Incorporate common behavioral questions, technical questions (if applicable to the role), and questions designed to assess the candidate's understanding of the industry.
+  
+  {{#if resume}}
+  The candidate has provided their resume. Tailor some of the questions to be specific to the experience and skills listed in their resume.
+  Resume Text:
+  ---
+  {{{resume}}}
+  ---
+  {{/if}}
 
   Format the output as a JSON object with a "questions" field containing an array of strings, where each string is an interview question.`,
 });

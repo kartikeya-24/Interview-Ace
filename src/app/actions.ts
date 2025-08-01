@@ -12,11 +12,12 @@ export async function getInterviewQuestions(
   role: string,
   industry: string,
   numberOfQuestions: number,
+  resume?: string,
 ): Promise<GenerateInterviewQuestionsOutput> {
   if (!role || !industry) {
     throw new Error('Role and industry are required.');
   }
-  return await generateInterviewQuestions({ role, industry, numberOfQuestions });
+  return await generateInterviewQuestions({ role, industry, numberOfQuestions, resume });
 }
 
 export async function getAnswerFeedback(
