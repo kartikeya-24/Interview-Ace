@@ -22,12 +22,12 @@ export default function Home() {
 
   const { toast } = useToast();
 
-  const handleStartInterview = async (role: string, industry: string) => {
+  const handleStartInterview = async (role: string, industry: string, numberOfQuestions: number) => {
     setStep('loading');
     setRole(role);
     setIndustry(industry);
     try {
-      const { questions } = await getInterviewQuestions(role, industry);
+      const { questions } = await getInterviewQuestions(role, industry, numberOfQuestions);
       if (questions && questions.length > 0) {
         setSessions(questions.map(q => ({ question: q, answer: '', feedback: '' })));
         setCurrentQuestionIndex(0);

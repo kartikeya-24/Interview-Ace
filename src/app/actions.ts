@@ -10,12 +10,13 @@ import type { GenerateOverallFeedbackOutput, InterviewSession } from '@/ai/flows
 
 export async function getInterviewQuestions(
   role: string,
-  industry: string
+  industry: string,
+  numberOfQuestions: number,
 ): Promise<GenerateInterviewQuestionsOutput> {
   if (!role || !industry) {
     throw new Error('Role and industry are required.');
   }
-  return await generateInterviewQuestions({ role, industry });
+  return await generateInterviewQuestions({ role, industry, numberOfQuestions });
 }
 
 export async function getAnswerFeedback(

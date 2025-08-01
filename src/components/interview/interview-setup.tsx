@@ -7,16 +7,18 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Lightbulb, Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   role: z.string().min(2, { message: 'Role must be at least 2 characters.' }).max(50),
   industry: z.string().min(2, { message: 'Industry must be at least 2 characters.' }).max(50),
+  numberOfQuestions: z.string(),
 });
 
 type InterviewSetupProps = {
-  onSubmit: (role: string, industry: string) => Promise<void>;
+  onSubmit: (role: string, industry: string, numberOfQuestions: number) => Promise<void>;
 };
 
 export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
@@ -26,12 +28,13 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
     defaultValues: {
       role: '',
       industry: '',
+      numberOfQuestions: '5',
     },
   });
 
   const handleFormSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true);
-    await onSubmit(values.role, values.industry);
+    await onSubmit(values.role, values.industry, parseInt(values.numberOfQuestions, 10));
   };
 
   return (
@@ -64,6 +67,48 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                   <FormLabel>Industry</FormLabel>
                   <FormControl>
                     <Input placeholder="e.g., Tech, Finance, Healthcare" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="numberOfQuestions"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel>Interview Length</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-8"
+                    >
+                      <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="3" />
+                        </FormControl>
+                        <FormLabel className="font-normal">
+                          Short (3 Questions)
+                        </FormLabel>
+                      </FormItem>
+                      <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="5" />
+                        </FormControl>
+                        <FormLabel className="font-normal">
+                          Medium (5 Questions)
+                        </FormLabel>
+                      </FormItem>
+                      <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="10" />
+                        </FormControl>
+                        <FormLabel className="font-normal">
+                          Long (10 Questions)
+                        </FormLabel>
+                      </FormItem>
+                    </RadioGroup>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
