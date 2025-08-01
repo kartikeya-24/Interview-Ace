@@ -16,7 +16,7 @@ const TextToSpeechInputSchema = z.string();
 export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
 
 const TextToSpeechOutputSchema = z.object({
-  media: z.string().describe('Base64 encoded MP3 audio data URI.').optional(),
+  media: z.string().describe('Base64 encoded audio data URI.').optional(),
 });
 export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
 
@@ -45,7 +45,6 @@ const textToSpeechFlow = ai.defineFlow(
         model: googleAI.model('gemini-2.5-flash-preview-tts'),
         config: {
           responseModalities: ['AUDIO'],
-          audioEncoding: 'MP3',
         },
         prompt: query,
       });
