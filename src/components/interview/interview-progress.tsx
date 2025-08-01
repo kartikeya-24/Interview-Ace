@@ -61,6 +61,12 @@ export function InterviewProgress({
   }, [session.question]);
 
   useEffect(() => {
+    if (audioUrl && audioRef.current) {
+        audioRef.current.play().catch(e => console.error("Audio playback failed:", e));
+    }
+  }, [audioUrl]);
+
+  useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setIsSpeechRecognitionSupported(false);
@@ -169,7 +175,7 @@ export function InterviewProgress({
                 {isFetchingAudio ? <Skeleton className="h-8 w-3/4" /> : session.question}
             </span>
           </CardTitle>
-          {audioUrl && <audio ref={audioRef} src={audioUrl} autoPlay />}
+          {audioUrl && <audio ref={audioRef} src={audioUrl} />}
         </CardHeader>
         <CardContent>
           {error && (
