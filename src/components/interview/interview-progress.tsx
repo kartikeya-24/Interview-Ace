@@ -39,8 +39,8 @@ export function InterviewProgress({
   const [feedbackAudio, setFeedbackAudio] = useState<{ url: string | null; isPlaying: boolean; isFetching: boolean }>({ url: null, isPlaying: false, isFetching: false });
   
   const recognitionRef = useRef<SpeechRecognition | null>(null);
-  const questionAudioRef = useRef<HTMLAudioElement>(null);
-  const feedbackAudioRef = useRef<HTMLAudioElement>(null);
+  const questionAudioRef = useRef<HTMLAudioElement | null>(null);
+  const feedbackAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const progressValue = ((currentQuestionIndex + 1) / totalQuestions) * 100;
 
@@ -58,22 +58,24 @@ export function InterviewProgress({
           setQuestionAudio(prev => ({ ...prev, isFetching: false }));
         });
     }
+    // Reset feedback audio for the new question
+    setFeedbackAudio({ url: null, isPlaying: false, isFetching: false });
   }, [session.question]);
   
   useEffect(() => {
-      if (session.feedback && !isSubmitting) {
-          setFeedbackAudio({ url: null, isPlaying: false, isFetching: true });
-          getTextToSpeech(session.feedback)
-              .then(response => {
-                 setFeedbackAudio(prev => ({...prev, url: response.media || null}));
-              })
-              .catch(err => {
-                  console.error("Failed to fetch feedback audio", err);
-              })
-              .finally(() => {
-                  setFeedbackAudio(prev => ({ ...prev, isFetching: false }));
-              })
-      }
+    if (session.feedback && !isSubmitting) {
+        setFeedbackAudio({ url: null, isPlaying: false, isFetching: true });
+        getTextToSpeech(session.feedback)
+            .then(response => {
+               setFeedbackAudio(prev => ({...prev, url: response.media || null}));
+            })
+            .catch(err => {
+                console.error("Failed to fetch feedback audio", err);
+            })
+            .finally(() => {
+                setFeedbackAudio(prev => ({ ...prev, isFetching: false }));
+            });
+    }
   }, [session.feedback, isSubmitting]);
 
   useEffect(() => {
@@ -110,6 +112,12 @@ export function InterviewProgress({
           }
           setIsRecording(false);
         };
+        
+        recognition.onend = () => {
+          if (isRecording) {
+            setIsRecording(false);
+          }
+        }
 
         recognitionRef.current = recognition;
 
@@ -117,7 +125,7 @@ export function InterviewProgress({
           recognition.stop();
         };
     }
-  }, []);
+  }, [isRecording]);
 
   const toggleRecording = () => {
     if (!recognitionRef.current) return;
@@ -154,41 +162,54 @@ export function InterviewProgress({
     await onFollowUp();
     setIsGettingFollowUp(false);
   }
-
+  
   const handleToggleAudio = (type: 'question' | 'feedback') => {
-    const audioRef = type === 'question' ? questionAudioRef : feedbackAudioRef;
-    const setAudioState = type === 'question' ? setQuestionAudio : setFeedbackAudio;
+    const audioRef = type === 'question' ? questionAudioRef.current : feedbackAudioRef.current;
     const audioState = type === 'question' ? questionAudio : feedbackAudio;
+    const setAudioState = type === 'question' ? setQuestionAudio : setFeedbackAudio;
+    
+    if (!audioRef) return;
 
     if (audioState.isPlaying) {
-      audioRef.current?.pause();
+      audioRef.pause();
     } else {
-      audioRef.current?.play().catch(e => console.error(`Error playing ${type} audio:`, e));
+      audioRef.play().catch(e => console.error(`Error playing ${type} audio:`, e));
     }
     setAudioState(prev => ({ ...prev, isPlaying: !prev.isPlaying }));
-  }
-  
-  const handleAudioEnded = (type: 'question' | 'feedback') => {
-      const setAudioState = type === 'question' ? setQuestionAudio : setFeedbackAudio;
-      setAudioState(prev => ({...prev, isPlaying: false}));
-  }
+  };
 
-  const handleAudioCanPlay = (type: 'question' | 'feedback') => {
-    const audioRef = type === 'question' ? questionAudioRef : feedbackAudioRef;
+  const setupAudioEvents = (type: 'question' | 'feedback') => {
+    const audioRef = type === 'question' ? questionAudioRef.current : feedbackAudioRef.current;
     const setAudioState = type === 'question' ? setQuestionAudio : setFeedbackAudio;
+    if (!audioRef) return;
 
-    if (audioRef.current) {
-      audioRef.current.play()
-        .then(() => {
-          setAudioState(prev => ({ ...prev, isPlaying: true }));
-        })
-        .catch(e => {
-          console.error(`Autoplay was prevented for ${type} audio.`, e);
-          setAudioState(prev => ({ ...prev, isPlaying: false }));
-        });
+    const onPlaying = () => setAudioState(prev => ({ ...prev, isPlaying: true }));
+    const onPause = () => setAudioState(prev => ({ ...prev, isPlaying: false }));
+    const onEnded = () => setAudioState(prev => ({ ...prev, isPlaying: false }));
+
+    audioRef.addEventListener('playing', onPlaying);
+    audioRef.addEventListener('pause', onPause);
+    audioRef.addEventListener('ended', onEnded);
+
+    return () => {
+      audioRef.removeEventListener('playing', onPlaying);
+      audioRef.removeEventListener('pause', onPause);
+      audioRef.removeEventListener('ended', onEnded);
+    };
+  };
+
+  useEffect(() => setupAudioEvents('question'), [questionAudio.url]);
+  useEffect(() => setupAudioEvents('feedback'), [feedbackAudio.url]);
+  
+  const handleAudioCanPlay = (type: 'question' | 'feedback') => {
+    const audioRef = type === 'question' ? questionAudioRef.current : feedbackAudioRef.current;
+    if (audioRef) {
+      audioRef.play().catch(e => {
+        console.warn(`Autoplay for ${type} was prevented by the browser.`);
+      });
     }
-  }
-
+  };
+  
   const isInputDisabled = !!session.feedback || isSubmitting;
 
   return (
@@ -215,7 +236,7 @@ export function InterviewProgress({
                 {questionAudio.isFetching ? <Skeleton className="h-8 w-3/4" /> : session.question}
             </span>
           </CardTitle>
-          {questionAudio.url && <audio ref={questionAudioRef} src={questionAudio.url} onCanPlayThrough={() => handleAudioCanPlay('question')} onEnded={() => handleAudioEnded('question')}/>}
+          {questionAudio.url && <audio ref={questionAudioRef} src={questionAudio.url} onCanPlayThrough={() => handleAudioCanPlay('question')}/>}
         </CardHeader>
         <CardContent>
           {error && (
@@ -268,7 +289,7 @@ export function InterviewProgress({
                 </Button>
               )}
             </CardTitle>
-             {feedbackAudio.url && <audio ref={feedbackAudioRef} src={feedbackAudio.url} onCanPlayThrough={() => handleAudioCanPlay('feedback')} onEnded={() => handleAudioEnded('feedback')}/>}
+             {feedbackAudio.url && <audio ref={feedbackAudioRef} src={feedbackAudio.url} onCanPlayThrough={() => handleAudioCanPlay('feedback')} />}
           </CardHeader>
           <CardContent className="min-h-[100px]">
             {isSubmitting || feedbackAudio.isFetching ? (
