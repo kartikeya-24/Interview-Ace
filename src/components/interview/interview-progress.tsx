@@ -182,7 +182,7 @@ export function InterviewProgress({
                 {isFetchingAudio ? <Skeleton className="h-8 w-3/4" /> : session.question}
             </span>
           </CardTitle>
-          {audioUrl && <audio ref={audioRef} src={audioUrl} />}
+          {audioUrl && <audio ref={audioRef} src={audioUrl} autoPlay />}
         </CardHeader>
         <CardContent>
           {error && (
