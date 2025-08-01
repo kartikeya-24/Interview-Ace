@@ -11,15 +11,47 @@ import { Skeleton } from '../ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { getTextToSpeech } from '@/app/actions';
 
-type AudioState = {
-  url: string | null;
-  isPlaying: boolean;
-  isFetching: boolean;
-  type: 'question' | 'feedback' | 'none';
+type AudioPlayerProps = {
+  text: string;
+  type: 'question' | 'feedback';
 };
 
-const AudioPlayer = ({ audioState, onTogglePlay }: { audioState: AudioState; onTogglePlay: () => void; }) => {
-  if (audioState.isFetching) {
+function AudioPlayer({ text, type }: AudioPlayerProps) {
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isFetching, setIsFetching] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (!text) return;
+
+    setIsFetching(true);
+    setAudioUrl(null);
+    setIsPlaying(false);
+
+    getTextToSpeech(text)
+      .then(response => {
+        setAudioUrl(response.media || null);
+      })
+      .catch(err => {
+        console.error(`Failed to fetch ${type} audio`, err);
+        setAudioUrl(null);
+      })
+      .finally(() => {
+        setIsFetching(false);
+      });
+  }, [text, type]);
+
+  const handleTogglePlay = () => {
+    if (!audioRef.current) return;
+    if (isPlaying) {
+      audioRef.current.pause();
+    } else {
+      audioRef.current.play().catch(e => console.error("Error playing audio:", e));
+    }
+  };
+
+  if (isFetching) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground p-2 rounded-lg">
         <Loader2 className="h-4 w-4 animate-spin" />
@@ -28,17 +60,27 @@ const AudioPlayer = ({ audioState, onTogglePlay }: { audioState: AudioState; onT
     );
   }
 
-  if (!audioState.url) {
+  if (!audioUrl) {
     return null;
   }
-
+  
   return (
-    <Button onClick={onTogglePlay} variant="outline" size="sm">
-      {audioState.isPlaying ? <Pause className="mr-2" /> : <Play className="mr-2" />}
-      <span>{audioState.isPlaying ? 'Pause' : 'Play'} {audioState.type === 'question' ? 'Question' : 'Feedback'}</span>
-    </Button>
+    <div>
+        <audio
+            ref={audioRef}
+            src={audioUrl}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onEnded={() => setIsPlaying(false)}
+            hidden
+        />
+        <Button onClick={handleTogglePlay} variant="outline" size="sm">
+            {isPlaying ? <Pause className="mr-2" /> : <Play className="mr-2" />}
+            <span>{isPlaying ? 'Pause' : 'Play'} {type === 'question' ? 'Question' : 'Feedback'}</span>
+        </Button>
+    </div>
   );
-};
+}
 
 
 type InterviewProgressProps = {
@@ -58,57 +100,22 @@ export function InterviewProgress({
   onNextQuestion,
   onFollowUp,
 }: InterviewProgressProps) {
-  const [answer, setAnswer] = useState(session.answer || '');
+  const [answer, setAnswer] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGettingFollowUp, setIsGettingFollowUp] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isSpeechRecognitionSupported, setIsSpeechRecognitionSupported] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [audioState, setAudioState] = useState<AudioState>({ url: null, isPlaying: false, isFetching: false, type: 'none' });
-
   const recognitionRef = useRef<SpeechRecognition | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const progressValue = ((currentQuestionIndex + 1) / totalQuestions) * 100;
 
-  // Effect for fetching question audio
   useEffect(() => {
+    // Reset answer when the question changes
     setAnswer('');
-    setAudioState({ url: null, isPlaying: false, isFetching: true, type: 'question' });
-    getTextToSpeech(session.question)
-      .then(response => {
-        setAudioState(prev => ({ ...prev, url: response.media || null, isFetching: false }));
-        if (audioRef.current && response.media) {
-            audioRef.current.src = response.media;
-            audioRef.current.load();
-        }
-      })
-      .catch(err => {
-        console.error("Failed to fetch question audio", err);
-        setAudioState(prev => ({ ...prev, isFetching: false }));
-      });
   }, [session.question]);
-
-  // Effect for fetching feedback audio
-  useEffect(() => {
-    if (session.feedback && !isSubmitting) {
-        setAudioState({ url: null, isPlaying: false, isFetching: true, type: 'feedback' });
-        getTextToSpeech(session.feedback)
-            .then(response => {
-               setAudioState(prev => ({...prev, url: response.media || null, isFetching: false}));
-               if (audioRef.current && response.media) {
-                   audioRef.current.src = response.media;
-                   audioRef.current.load();
-               }
-            })
-            .catch(err => {
-                console.error("Failed to fetch feedback audio", err);
-                setAudioState(prev => ({...prev, isFetching: false}));
-            });
-    }
-  }, [session.feedback, isSubmitting]);
-
+  
   // Effect for setting up speech recognition
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -162,16 +169,6 @@ export function InterviewProgress({
     }
   }, []);
   
-  const handleTogglePlay = () => {
-      if (!audioRef.current) return;
-      
-      if (audioState.isPlaying) {
-          audioRef.current.pause();
-      } else {
-          audioRef.current.play().catch(e => console.error("Error playing audio:", e));
-      }
-  };
-
   const toggleRecording = () => {
     if (!recognitionRef.current) return;
 
@@ -210,13 +207,6 @@ export function InterviewProgress({
 
   return (
     <div className="w-full max-w-3xl space-y-6">
-      <audio
-          ref={audioRef}
-          onPlay={() => setAudioState(prev => ({ ...prev, isPlaying: true }))}
-          onPause={() => setAudioState(prev => ({ ...prev, isPlaying: false }))}
-          onEnded={() => setAudioState(prev => ({ ...prev, isPlaying: false }))}
-          hidden
-      />
       <div>
         <div className="flex justify-between items-center mb-2">
             <p className="text-sm font-medium text-primary">
@@ -235,7 +225,7 @@ export function InterviewProgress({
             </span>
           </CardTitle>
           <div className="pt-2">
-            <AudioPlayer audioState={{...audioState, type: 'question'}} onTogglePlay={handleTogglePlay} />
+            <AudioPlayer text={session.question} type="question" />
           </div>
         </CardHeader>
         <CardContent>
@@ -285,7 +275,7 @@ export function InterviewProgress({
               </div>
             </CardTitle>
              <div className="pt-2">
-                <AudioPlayer audioState={{...audioState, type: 'feedback'}} onTogglePlay={handleTogglePlay} />
+                {session.feedback && !isSubmitting && <AudioPlayer text={session.feedback} type="feedback" />}
             </div>
           </CardHeader>
           <CardContent className="min-h-[100px]">
