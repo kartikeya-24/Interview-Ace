@@ -5,9 +5,10 @@ import type { InterviewSession } from './types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { RefreshCw, FileText, MessageSquare, Sparkles, Trophy } from 'lucide-react';
+import { RefreshCw, FileText, MessageSquare, Sparkles, Trophy, Download, Loader2 } from 'lucide-react';
 import { getOverallFeedback } from '@/app/actions';
 import { Skeleton } from '../ui/skeleton';
+import jsPDF from 'jspdf';
 
 type InterviewReviewProps = {
   sessions: InterviewSession[];
@@ -19,6 +20,7 @@ type InterviewReviewProps = {
 export function InterviewReview({ sessions, role, industry, onRestart }: InterviewReviewProps) {
   const [overallFeedback, setOverallFeedback] = useState('');
   const [isLoadingFeedback, setIsLoadingFeedback] = useState(true);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
     const fetchOverallFeedback = async () => {
@@ -36,6 +38,76 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
 
     fetchOverallFeedback();
   }, [sessions, role, industry]);
+  
+  const handleDownload = () => {
+    setIsDownloading(true);
+    
+    const doc = new jsPDF();
+    const pageHeight = doc.internal.pageSize.height;
+    const pageWidth = doc.internal.pageSize.width;
+    const margin = 15;
+    let y = margin;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.text('Interview Performance Report', pageWidth / 2, y, { align: 'center' });
+    y += 10;
+
+    doc.setFontSize(14);
+    doc.text(`Role: ${role}`, pageWidth / 2, y, { align: 'center' });
+    y += 7;
+    doc.text(`Industry: ${industry}`, pageWidth / 2, y, { align: 'center' });
+    y += 15;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text('Overall Performance', margin, y);
+    y += 8;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(11);
+    const splitFeedback = doc.splitTextToSize(overallFeedback, pageWidth - margin * 2);
+    doc.text(splitFeedback, margin, y);
+    y += splitFeedback.length * 5 + 10;
+    
+    sessions.forEach((session, index) => {
+        if (y > pageHeight - margin * 2) {
+            doc.addPage();
+            y = margin;
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        const splitQuestion = doc.splitTextToSize(`Question ${index + 1}: ${session.question}`, pageWidth - margin * 2)
+        doc.text(splitQuestion, margin, y);
+        y += splitQuestion.length * 6 + 5;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.text('Your Answer:', margin, y);
+        y += 6;
+        
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(11);
+        const splitAnswer = doc.splitTextToSize(session.answer || 'No answer provided.', pageWidth - margin * 2);
+        doc.text(splitAnswer, margin, y);
+        y += splitAnswer.length * 5 + 8;
+        
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.text('AI Feedback:', margin, y);
+        y += 6;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(11);
+        const splitSessionFeedback = doc.splitTextToSize(session.feedback || 'No feedback available.', pageWidth - margin * 2);
+        doc.text(splitSessionFeedback, margin, y);
+        y += splitSessionFeedback.length * 5 + 15;
+    });
+
+    doc.save('Interview_Report.pdf');
+    setIsDownloading(false);
+  }
 
   return (
     <div className="w-full max-w-4xl space-y-8 animate-in fade-in duration-500">
@@ -49,10 +121,18 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
             Great work! Here's a review of your session for the <span className="font-semibold text-primary">{role}</span> role in <span className="font-semibold text-primary">{industry}</span>.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col sm:flex-row gap-2 items-center justify-center">
             <Button onClick={onRestart}>
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Start New Interview
+            </Button>
+            <Button onClick={handleDownload} variant="outline" disabled={isDownloading || isLoadingFeedback}>
+                {isDownloading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <Download className="mr-2 h-4 w-4" />
+                )}
+                Download Report
             </Button>
         </CardContent>
       </Card>
