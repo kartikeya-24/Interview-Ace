@@ -34,6 +34,7 @@ const generateInterviewQuestionsPrompt = ai.definePrompt({
   name: 'generateInterviewQuestionsPrompt',
   input: {schema: GenerateInterviewQuestionsInputSchema},
   output: {schema: GenerateInterviewQuestionsOutputSchema},
+  model: 'googleai/gemini-2.0-flash',
   prompt: `You are an expert career coach specializing in interview preparation.
 
   Generate a list of {{numberOfQuestions}} interview questions for a candidate applying for the role of {{role}} in the {{industry}} industry.

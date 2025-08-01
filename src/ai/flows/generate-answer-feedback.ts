@@ -46,6 +46,7 @@ const prompt = ai.definePrompt({
   name: 'generateAnswerFeedbackPrompt',
   input: {schema: GenerateAnswerFeedbackInputSchema},
   output: {schema: GenerateAnswerFeedbackOutputSchema},
+  model: 'googleai/gemini-2.0-flash',
   prompt: `You are an expert interview coach providing feedback to students.
 
   You will provide feedback on the student's answer, highlighting areas for improvement based on the reference answer and the job they are applying for. Be specific and actionable.
