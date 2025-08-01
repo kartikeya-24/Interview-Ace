@@ -74,7 +74,7 @@ const textToSpeechFlow = ai.defineFlow(
             prebuiltVoiceConfig: { voiceName: 'Algenib' },
           },
         };
-      } else {
+      } else { // Default to 'Strict & Technical' or 'Standard'
         speechConfig = {
           voiceConfig: {
             prebuiltVoiceConfig: { voiceName: 'Arrakis' },
