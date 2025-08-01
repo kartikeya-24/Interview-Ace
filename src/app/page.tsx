@@ -60,9 +60,9 @@ export default function Home() {
     setSessions(newSessions);
 
     try {
-      const { feedback, score } = await getAnswerFeedback(currentSession.question, answer, role, industry);
+      const { feedback } = await getAnswerFeedback(currentSession.question, answer, role, industry);
       const updatedSessions = [...newSessions];
-      updatedSessions[currentQuestionIndex] = { ...newSessions[currentQuestionIndex], feedback, score };
+      updatedSessions[currentQuestionIndex] = { ...newSessions[currentQuestionIndex], feedback };
       setSessions(updatedSessions);
     } catch (error) {
       console.error(error);

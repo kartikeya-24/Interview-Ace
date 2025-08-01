@@ -10,13 +10,11 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import type { InterviewSessionScore } from '@/components/interview/types';
 
 const InterviewSessionSchema = z.object({
     question: z.string().describe('The interview question asked.'),
     answer: z.string().describe("The student's answer to the question."),
     feedback: z.string().describe("AI feedback on the student's answer."),
-    score: z.enum(["Needs Improvement", "Good", "Excellent"]).optional().describe('A score for the answer based on the feedback.'),
 });
 export type InterviewSession = z.infer<typeof InterviewSessionSchema>;
 
@@ -58,8 +56,6 @@ const prompt = ai.definePrompt({
   4.  Provide actionable advice on how to address the areas for improvement.
   5.  Conclude with a positive and motivational closing statement.
 
-  Do not provide a numerical score, but consider the answer scores when formulating your qualitative feedback.
-
   Role: {{{role}}}
   Industry: {{{industry}}}
   
@@ -69,7 +65,6 @@ const prompt = ai.definePrompt({
   Question: {{{this.question}}}
   Answer: {{{this.answer}}}
   Feedback Given: {{{this.feedback}}}
-  {{#if this.score}}Score Given: {{{this.score}}}{{/if}}
   ---
   {{/each}}
 
