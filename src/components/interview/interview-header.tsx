@@ -1,11 +1,11 @@
-import { Bot } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 export function InterviewHeader() {
   return (
     <header className="py-8 px-4 sm:px-6 lg:px-8 w-full max-w-4xl mx-auto">
       <div className="flex items-center justify-center gap-3">
         <div className="bg-primary p-2 rounded-lg shadow-md">
-          <Bot className="h-8 w-8 text-primary-foreground" />
+          <Sparkles className="h-8 w-8 text-primary-foreground" />
         </div>
         <h1 className="text-3xl sm:text-4xl font-headline font-bold text-foreground tracking-tight">
           InterviewAce
