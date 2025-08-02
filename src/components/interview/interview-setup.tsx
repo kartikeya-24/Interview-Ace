@@ -147,27 +147,36 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                       value={field.value}
                       className="grid grid-cols-1 sm:grid-cols-3 gap-4"
                     >
-                      <div>
-                        <RadioGroupItem value="Standard" id="persona-standard" className="sr-only" />
-                        <FormLabel htmlFor="persona-standard" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full">
-                           <User className="h-6 w-6"/>
-                           Standard
-                        </FormLabel>
-                      </div>
-                      <div>
-                        <RadioGroupItem value="Friendly" id="persona-friendly" className="sr-only" />
-                        <FormLabel htmlFor="persona-friendly" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full">
-                           <UserCheck className="h-6 w-6 text-green-500"/>
-                           Friendly
-                        </FormLabel>
-                      </div>
-                      <div>
-                        <RadioGroupItem value="Strict & Technical" id="persona-strict" className="sr-only" />
-                        <FormLabel htmlFor="persona-strict" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full">
-                           <UserX className="h-6 w-6 text-red-500"/>
-                           Strict & Technical
-                        </FormLabel>
-                      </div>
+                      <FormLabel
+                        htmlFor="persona-standard"
+                        className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full"
+                      >
+                        <FormControl>
+                            <RadioGroupItem value="Standard" id="persona-standard" className="sr-only" />
+                        </FormControl>
+                        <User className="h-6 w-6"/>
+                        Standard
+                      </FormLabel>
+                      <FormLabel
+                        htmlFor="persona-friendly"
+                        className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full"
+                      >
+                        <FormControl>
+                            <RadioGroupItem value="Friendly" id="persona-friendly" className="sr-only" />
+                        </FormControl>
+                        <UserCheck className="h-6 w-6 text-green-500"/>
+                        Friendly
+                      </FormLabel>
+                      <FormLabel
+                        htmlFor="persona-strict"
+                        className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full"
+                      >
+                        <FormControl>
+                            <RadioGroupItem value="Strict & Technical" id="persona-strict" className="sr-only" />
+                        </FormControl>
+                        <UserX className="h-6 w-6 text-red-500"/>
+                        Strict & Technical
+                      </FormLabel>
                     </RadioGroup>
                   </FormControl>
                   <FormMessage />
