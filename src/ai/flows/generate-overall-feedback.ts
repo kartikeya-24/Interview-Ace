@@ -51,7 +51,7 @@ const prompt = ai.definePrompt({
   name: 'generateOverallFeedbackPrompt',
   input: {schema: GenerateOverallFeedbackInputSchema},
   output: {schema: GenerateOverallFeedbackOutputSchema},
-  model: 'googleai/gemini-2.0-flash',
+  model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert interview coach providing a final summary to a student after a mock interview session.
 
   Based on the entire interview session provided, generate a comprehensive overview of the candidate's performance.
