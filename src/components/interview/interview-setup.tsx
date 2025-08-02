@@ -14,7 +14,6 @@ import { Lightbulb, Loader2, BrainCircuit, UserCheck, UserX, User, Briefcase, Dr
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '../ui/textarea';
 import { Progress } from '../ui/progress';
-import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   interviewType: z.enum(['general', 'project']).default('general'),
@@ -120,261 +119,268 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
-            <div className={cn("space-y-6", currentStep !== STEPS.TYPE && 'hidden')}>
+            
+            {currentStep === STEPS.TYPE && (
+              <div className="space-y-6">
                 <FormField
-                control={form.control}
-                name="interviewType"
-                render={({ field }) => (
+                  control={form.control}
+                  name="interviewType"
+                  render={({ field }) => (
                     <FormItem className="space-y-3">
-                    <FormLabel>First, choose your interview type.</FormLabel>
-                    <FormControl>
+                      <FormLabel>First, choose your interview type.</FormLabel>
+                      <FormControl>
                         <RadioGroup
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          className="grid grid-cols-1 sm:grid-cols-2 gap-4"
                         >
-                        <FormLabel
+                          <FormLabel
                             htmlFor="type-general"
                             className="font-normal flex flex-col items-center justify-center gap-3 rounded-lg border-2 p-6 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary transition-all"
-                        >
+                          >
                             <FormControl>
-                                <RadioGroupItem value="general" id="type-general" className="sr-only" />
+                              <RadioGroupItem value="general" id="type-general" className="sr-only" />
                             </FormControl>
-                            <Briefcase className="h-8 w-8 text-primary"/>
+                            <Briefcase className="h-8 w-8 text-primary" />
                             <span className="font-semibold text-lg">General Interview</span>
-                        </FormLabel>
-                        <FormLabel
+                          </FormLabel>
+                          <FormLabel
                             htmlFor="type-project"
                             className="font-normal flex flex-col items-center justify-center gap-3 rounded-lg border-2 p-6 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary transition-all"
-                        >
+                          >
                             <FormControl>
-                                <RadioGroupItem value="project" id="type-project" className="sr-only" />
+                              <RadioGroupItem value="project" id="type-project" className="sr-only" />
                             </FormControl>
-                             <DraftingCompass className="h-8 w-8 text-primary"/>
-                             <span className="font-semibold text-lg">Project Deep Dive</span>
-                        </FormLabel>
+                            <DraftingCompass className="h-8 w-8 text-primary" />
+                            <span className="font-semibold text-lg">Project Deep Dive</span>
+                          </FormLabel>
                         </RadioGroup>
-                    </FormControl>
-                    <FormMessage />
+                      </FormControl>
+                      <FormMessage />
                     </FormItem>
-                )}
+                  )}
                 />
-            </div>
+              </div>
+            )}
 
-            <div className={cn("space-y-6", currentStep !== STEPS.DETAILS && 'hidden')}>
+            {currentStep === STEPS.DETAILS && (
+              <div className="space-y-6">
                 {interviewType === 'general' ? (
-                    <>
-                        <p className="text-sm text-muted-foreground">Tell us about the role you're targeting.</p>
-                        <FormField
-                        control={form.control}
-                        name="role"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Your Desired Role</FormLabel>
-                            <FormControl>
-                                <Input placeholder="e.g., Software Engineer, Product Manager" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                        <FormField
-                        control={form.control}
-                        name="industry"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Industry</FormLabel>
-                            <FormControl>
-                                <Input placeholder="e.g., Tech, Finance, Healthcare" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                        <FormField
-                        control={form.control}
-                        name="company"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Company (Optional)</FormLabel>
-                            <FormControl>
-                                <Input placeholder="e.g., Google, Microsoft" {...field} />
-                            </FormControl>
-                            <FormDescription>Providing a company helps us tailor questions.</FormDescription>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                    </>
-                ) : (
+                  <>
+                    <p className="text-sm text-muted-foreground">Tell us about the role you're targeting.</p>
                     <FormField
-                        control={form.control}
-                        name="projectDescription"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Project Description</FormLabel>
-                            <FormControl>
-                            <Textarea 
-                                placeholder="Describe a project from your resume. Include the goal, your role, the technologies used, and the outcome."
-                                rows={8}
-                                {...field}
-                                />
-                            </FormControl>
-                            <FormDescription>
-                                The AI will generate in-depth questions based on this description.
-                            </FormDescription>
-                            <FormMessage />
-                            </FormItem>
-                        )}
+                      control={form.control}
+                      name="role"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Your Desired Role</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., Software Engineer, Product Manager" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
+                    <FormField
+                      control={form.control}
+                      name="industry"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Industry</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., Tech, Finance, Healthcare" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="company"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Company (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., Google, Microsoft" {...field} />
+                          </FormControl>
+                          <FormDescription>Providing a company helps us tailor questions.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                ) : (
+                  <FormField
+                    control={form.control}
+                    name="projectDescription"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Project Description</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Describe a project from your resume. Include the goal, your role, the technologies used, and the outcome."
+                            rows={8}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          The AI will generate in-depth questions based on this description.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 )}
-            </div>
-            
-            <div className={cn("space-y-6", currentStep !== STEPS.CUSTOMIZE && 'hidden')}>
+              </div>
+            )}
+
+            {currentStep === STEPS.CUSTOMIZE && (
+              <div className="space-y-6">
                 <p className="text-sm text-muted-foreground">Finally, customize your practice session.</p>
                 <FormField
-                control={form.control}
-                name="numberOfQuestions"
-                render={({ field }) => (
+                  control={form.control}
+                  name="numberOfQuestions"
+                  render={({ field }) => (
                     <FormItem className="space-y-3">
-                    <FormLabel>Interview Length</FormLabel>
-                    <FormControl>
+                      <FormLabel>Interview Length</FormLabel>
+                      <FormControl>
                         <RadioGroup
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-8"
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-8"
                         >
-                        <FormItem className="flex items-center space-x-3 space-y-0">
+                          <FormItem className="flex items-center space-x-3 space-y-0">
                             <FormControl>
-                            <RadioGroupItem value="3" />
+                              <RadioGroupItem value="3" />
                             </FormControl>
                             <FormLabel className="font-normal">
-                            Short (3 Qs)
+                              Short (3 Qs)
                             </FormLabel>
-                        </FormItem>
-                        <FormItem className="flex items-center space-x-3 space-y-0">
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-3 space-y-0">
                             <FormControl>
-                            <RadioGroupItem value="5" />
+                              <RadioGroupItem value="5" />
                             </FormControl>
                             <FormLabel className="font-normal">
-                            Medium (5 Qs)
+                              Medium (5 Qs)
                             </FormLabel>
-                        </FormItem>
-                        <FormItem className="flex items-center space-x-3 space-y-0">
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-3 space-y-0">
                             <FormControl>
-                            <RadioGroupItem value="10" />
+                              <RadioGroupItem value="10" />
                             </FormControl>
                             <FormLabel className="font-normal">
-                            Long (10 Qs)
+                              Long (10 Qs)
                             </FormLabel>
-                        </FormItem>
+                          </FormItem>
                         </RadioGroup>
-                    </FormControl>
-                    <FormMessage />
+                      </FormControl>
+                      <FormMessage />
                     </FormItem>
-                )}
+                  )}
                 />
                 <FormField
-                control={form.control}
-                name="persona"
-                render={({ field }) => (
+                  control={form.control}
+                  name="persona"
+                  render={({ field }) => (
                     <FormItem className="space-y-3">
-                    <FormLabel>Interviewer Persona</FormLabel>
-                    <FormControl>
+                      <FormLabel>Interviewer Persona</FormLabel>
+                      <FormControl>
                         <RadioGroup
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+                          onValueChange={field.onChange}
+                          value={field.value}
+                          className="grid grid-cols-1 sm:grid-cols-3 gap-4"
                         >
-                        <FormLabel
+                          <FormLabel
                             htmlFor="persona-standard"
                             className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full"
-                        >
+                          >
                             <FormControl>
-                                <RadioGroupItem value="Standard" id="persona-standard" className="sr-only" />
+                              <RadioGroupItem value="Standard" id="persona-standard" className="sr-only" />
                             </FormControl>
-                            <User className="h-6 w-6"/>
+                            <User className="h-6 w-6" />
                             Standard
-                        </FormLabel>
-                        <FormLabel
+                          </FormLabel>
+                          <FormLabel
                             htmlFor="persona-friendly"
                             className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full"
-                        >
+                          >
                             <FormControl>
-                                <RadioGroupItem value="Friendly" id="persona-friendly" className="sr-only" />
+                              <RadioGroupItem value="Friendly" id="persona-friendly" className="sr-only" />
                             </FormControl>
-                            <UserCheck className="h-6 w-6 text-green-500"/>
+                            <UserCheck className="h-6 w-6 text-green-500" />
                             Friendly
-                        </FormLabel>
-                        <FormLabel
+                          </FormLabel>
+                          <FormLabel
                             htmlFor="persona-strict"
                             className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full"
-                        >
+                          >
                             <FormControl>
-                                <RadioGroupItem value="Strict & Technical" id="persona-strict" className="sr-only" />
+                              <RadioGroupItem value="Strict & Technical" id="persona-strict" className="sr-only" />
                             </FormControl>
-                            <UserX className="h-6 w-6 text-red-500"/>
+                            <UserX className="h-6 w-6 text-red-500" />
                             Strict
-                        </FormLabel>
+                          </FormLabel>
                         </RadioGroup>
-                    </FormControl>
-                    <FormMessage />
+                      </FormControl>
+                      <FormMessage />
                     </FormItem>
-                )}
+                  )}
                 />
-                 <FormField
-                    control={form.control}
-                    name="staminaMode"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                            <div className="space-y-0.5">
-                                <FormLabel className="text-base flex items-center gap-2">
-                                <BrainCircuit className="h-5 w-5 text-primary" />
-                                Stamina Mode
-                                </FormLabel>
-                                <FormDescription>
-                                Answer questions back-to-back. Get all feedback at the end.
-                                </FormDescription>
-                            </div>
-                            <FormControl>
-                                <Switch
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                                />
-                            </FormControl>
-                        </FormItem>
-                    )}
-                    />
-            </div>
-            
+                <FormField
+                  control={form.control}
+                  name="staminaMode"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base flex items-center gap-2">
+                          <BrainCircuit className="h-5 w-5 text-primary" />
+                          Stamina Mode
+                        </FormLabel>
+                        <FormDescription>
+                          Answer questions back-to-back. Get all feedback at the end.
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
+
             <div className="flex items-center gap-4 pt-4">
-                {currentStep > STEPS.TYPE && (
-                    <Button type="button" variant="outline" onClick={() => setCurrentStep(prev => prev - 1)}>
-                        <ArrowLeft className="mr-2" />
-                        Back
-                    </Button>
-                )}
-                {currentStep < TOTAL_STEPS ? (
-                    <Button type="button" className="w-full" onClick={handleNextStep}>Next</Button>
-                ) : (
-                    <Button type="submit" className="w-full" disabled={isSubmitting}>
-                        {isSubmitting ? (
-                        <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Generating Questions...
-                        </>
-                        ) : (
-                        'Start Interview'
-                        )}
-                    </Button>
-                )}
+              {currentStep > STEPS.TYPE && (
+                <Button type="button" variant="outline" onClick={() => setCurrentStep(prev => prev - 1)}>
+                  <ArrowLeft className="mr-2" />
+                  Back
+                </Button>
+              )}
+              {currentStep < TOTAL_STEPS ? (
+                <Button type="button" className="w-full" onClick={handleNextStep}>Next</Button>
+              ) : (
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Generating Questions...
+                    </>
+                  ) : (
+                    'Start Interview'
+                  )}
+                </Button>
+              )}
             </div>
-            
+
             {currentStep === STEPS.CUSTOMIZE && (
-                 <div className="flex items-center text-sm text-muted-foreground justify-center">
-                    <Lightbulb className="mr-2 h-4 w-4 text-yellow-400" />
-                    <span>Tip: Be specific for the best questions!</span>
-                 </div>
+              <div className="flex items-center text-sm text-muted-foreground justify-center">
+                <Lightbulb className="mr-2 h-4 w-4 text-yellow-400" />
+                <span>Tip: Be specific for the best questions!</span>
+              </div>
             )}
           </form>
         </Form>
@@ -382,5 +388,3 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
     </Card>
   );
 }
-
-    
