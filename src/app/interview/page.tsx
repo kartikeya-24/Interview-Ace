@@ -24,25 +24,19 @@ export default function InterviewPage() {
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [persona, setPersona] = useState('Standard');
-  const [pageKey, setPageKey] = useState<number | null>(null);
-
-
-  useEffect(() => {
-    // This ensures this code runs only on the client, avoiding hydration mismatches.
-    setPageKey(Math.random());
-  }, []);
 
   const { toast } = useToast();
 
   const handleApiError = (error: any, defaultMessage: string) => {
     console.error(error);
     const errorMessage = error instanceof Error ? error.message : String(error);
-
+    
+    // Check for specific error messages related to quota
     if (errorMessage.includes('429') || /quota/i.test(errorMessage)) {
       toast({
         variant: "destructive",
         title: "API Quota Exceeded",
-        description: "Your Google AI API key has reached its free tier limit. Please generate a new key in a new project from the Google AI Studio and update your .env file.",
+        description: "You've exceeded the free tier limit for the Google AI API. Please generate a new key in a new project from the Google AI Studio and update your .env file.",
         duration: 10000,
       });
     } else if (errorMessage.includes('GEMINI_API_KEY is not defined')) {
@@ -52,7 +46,8 @@ export default function InterviewPage() {
         description: "Your GEMINI_API_KEY is missing. Please add it to your .env file.",
         duration: 10000,
       });
-    } else {
+    }
+     else {
        toast({
         variant: "destructive",
         title: "Error",
@@ -198,14 +193,9 @@ export default function InterviewPage() {
     setPersona('Standard');
     setInterviewType('general');
     setStep('setup');
-    setPageKey(Math.random());
   };
 
   const renderContent = () => {
-    if (pageKey === null) {
-        return null; // Don't render until the client-side key is generated
-    }
-
     switch (step) {
       case 'setup':
         return <InterviewSetup onSubmit={handleStartInterview} />;
@@ -251,7 +241,7 @@ export default function InterviewPage() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-start bg-background p-4">
       <InterviewHeader />
-      <div key={pageKey} className="w-full flex-grow flex items-start justify-center pt-8">
+      <div className="w-full flex-grow flex items-start justify-center pt-8">
         {renderContent()}
       </div>
     </main>
