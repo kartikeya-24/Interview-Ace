@@ -53,32 +53,6 @@
     --chart-2: 170 80% 50%;
     --chart-3: 350 95% 68%;
   }
-  
-  .matrix {
-    --background: 240 10% 3.9%;
-    --foreground: 48 96% 78%;
-    --card: 240 4% 8%;
-    --card-foreground: 48 96% 78%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 48 96% 78%;
-    --primary: 48 96% 58%;
-    --primary-foreground: 240 10% 3.9%;
-    --secondary: 240 4% 15%;
-    --secondary-foreground: 48 96% 88%;
-    --muted: 240 4% 15%;
-    --muted-foreground: 48 96% 68%;
-    --accent: 240 4% 20%;
-    --accent-foreground: 48 96% 88%;
-    --destructive: 0 100% 50%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 48 96% 30%;
-    --input: 48 96% 15%;
-    --ring: 48 96% 58%;
-    --radius: 0.5rem;
-    --chart-1: 48 70% 50%;
-    --chart-2: 48 60% 45%;
-    --chart-3: 48 90% 65%;
-  }
 }
 
 @layer base {
