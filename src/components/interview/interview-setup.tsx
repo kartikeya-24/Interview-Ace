@@ -101,7 +101,7 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                       className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-8"
                     >
                       <FormItem className="flex items-center space-x-3 space-y-0">
@@ -143,7 +143,7 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                       className="grid grid-cols-1 sm:grid-cols-3 gap-4"
                     >
                       <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has(:checked)]:border-primary">
