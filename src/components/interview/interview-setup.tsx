@@ -88,6 +88,9 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
 
   const handleNextStep = async () => {
     let fieldsToValidate: (keyof z.infer<typeof formSchema>)[] = [];
+    if (currentStep === STEPS.TYPE) {
+        fieldsToValidate = ['interviewType'];
+    }
     if (currentStep === STEPS.DETAILS) {
         fieldsToValidate = interviewType === 'general' ? ['role', 'industry'] : ['projectDescription'];
     }
@@ -126,10 +129,7 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                     <FormLabel>First, choose your interview type.</FormLabel>
                     <FormControl>
                         <RadioGroup
-                        onValueChange={(value) => {
-                            field.onChange(value)
-                            handleNextStep()
-                        }}
+                        onValueChange={field.onChange}
                         defaultValue={field.value}
                         className="grid grid-cols-1 sm:grid-cols-2 gap-4"
                         >
@@ -354,7 +354,7 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                         Back
                     </Button>
                 )}
-                {currentStep < STEPS.CUSTOMIZE ? (
+                {currentStep < TOTAL_STEPS ? (
                     <Button type="button" className="w-full" onClick={handleNextStep}>Next</Button>
                 ) : (
                     <Button type="submit" className="w-full" disabled={isSubmitting}>
@@ -382,3 +382,5 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
     </Card>
   );
 }
+
+    
