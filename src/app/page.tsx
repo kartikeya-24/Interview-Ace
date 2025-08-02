@@ -10,7 +10,7 @@ export default function Home() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-start bg-background p-4">
       <InterviewHeader />
-      <div className="w-full flex-grow flex flex-col items-center justify-center text-center px-4 -mt-16">
+      <div className="w-full flex-grow flex flex-col items-center justify-center text-center px-4">
         <h2 className="text-4xl md:text-5xl font-bold font-headline max-w-3xl">
           The Smartest Way to Prepare for Your Next Interview
         </h2>
