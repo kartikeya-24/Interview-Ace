@@ -37,7 +37,7 @@ const prompt = ai.definePrompt({
   name: 'generateFollowUpQuestionPrompt',
   input: {schema: GenerateFollowUpQuestionInputSchema},
   output: {schema: GenerateFollowUpQuestionOutputSchema},
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-1.5-pro-latest',
   prompt: `You are an expert interviewer. Based on the user's answer to the previous question, ask a single, relevant follow-up question that digs deeper into their response.
   
   {{#if persona}}

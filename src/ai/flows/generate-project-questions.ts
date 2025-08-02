@@ -31,7 +31,7 @@ const generateProjectQuestionsPrompt = ai.definePrompt({
   name: 'generateProjectQuestionsPrompt',
   input: {schema: GenerateProjectQuestionsInputSchema},
   output: {schema: GenerateProjectQuestionsOutputSchema},
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-1.5-pro-latest',
   prompt: `You are an expert interviewer conducting a project deep dive.
   
   {{#if persona}}
