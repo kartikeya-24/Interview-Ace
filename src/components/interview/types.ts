@@ -11,5 +11,4 @@ export type InterviewSession = {
   isFollowUp?: boolean;
   score?: Score;
   referenceAnswer?: string;
-  questionAudio?: string;
 };
