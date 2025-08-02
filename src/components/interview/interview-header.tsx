@@ -2,7 +2,7 @@ import { Sparkles } from 'lucide-react';
 
 export function InterviewHeader() {
   return (
-    <header className="py-8 px-4 sm:px-6 lg:px-8 w-full max-w-4xl mx-auto">
+    <header className="py-8 px-4 sm:px-6 lg:px-8 w-full max-w-4xl mx-auto text-center">
       <div className="flex items-center justify-center gap-3">
         <div className="bg-primary p-2 rounded-lg shadow-md">
           <Sparkles className="h-8 w-8 text-primary-foreground" />
