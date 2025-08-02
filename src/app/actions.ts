@@ -74,21 +74,12 @@ export async function getAnswerFeedback(
 ): Promise<GenerateAnswerFeedbackOutput> {
   const { question, answer, persona } = params;
   
-  const referenceAnswerResult = await generateReferenceAnswer({
-    question,
-    role: params.interviewType === 'general' ? params.role : undefined,
-    industry: params.interviewType === 'general' ? params.industry : undefined,
-    projectDescription: params.interviewType === 'project' ? params.projectDescription : undefined,
-    persona,
-  });
-
   return await generateAnswerFeedback({
     question,
     answer,
     role: params.interviewType === 'general' ? params.role : undefined,
     industry: params.interviewType === 'general' ? params.industry : undefined,
     projectDescription: params.interviewType === 'project' ? params.projectDescription : undefined,
-    referenceAnswer: referenceAnswerResult.referenceAnswer,
     persona,
   });
 }

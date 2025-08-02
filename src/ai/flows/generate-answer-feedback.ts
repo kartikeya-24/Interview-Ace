@@ -17,9 +17,6 @@ const GenerateAnswerFeedbackInputSchema = z.object({
   role: z.string().optional().describe('The role the student is interviewing for.'),
   industry: z.string().optional().describe('The industry the student is interviewing in.'),
   projectDescription: z.string().optional().describe('The description of the project being discussed.'),
-  referenceAnswer: z
-    .string()
-    .describe('An expert reference answer to the question.'),
   persona: z.string().optional().describe('The selected interviewer persona.'),
 });
 export type GenerateAnswerFeedbackInput = z.infer<
@@ -51,6 +48,12 @@ const prompt = ai.definePrompt({
   model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert interview coach providing feedback to students.
   
+  Your task is to provide constructive feedback and scores for a student's answer to an interview question.
+
+  First, internally consider what a great, expert-level answer to the question would be. A great answer is structured (like the STAR method), specific, and demonstrates clear impact.
+
+  Then, using your internal model of a great answer as a reference, evaluate the student's actual answer.
+  
   {{#if persona}}
   You are adopting the following persona for this feedback: {{{persona}}}.
   - If the persona is 'Friendly', be encouraging and start with positive reinforcement before giving constructive criticism.
@@ -59,7 +62,7 @@ const prompt = ai.definePrompt({
   You are adopting a standard, balanced persona.
   {{/if}}
 
-  You will provide feedback on the student's answer, highlighting areas for improvement based on the reference answer and the interview context. Be specific and actionable.
+  Provide specific and actionable feedback on the student's answer, highlighting areas for improvement.
   
   In addition to written feedback, you MUST provide a score from 0-10 for each of the following metrics:
   - Clarity: How clear and easy to understand was the answer?
@@ -77,7 +80,6 @@ const prompt = ai.definePrompt({
 
   Question: {{{question}}}
   Student's Answer: {{{answer}}}
-  Reference Answer: {{{referenceAnswer}}}
 
   Provide your feedback and scores.`,
 });
