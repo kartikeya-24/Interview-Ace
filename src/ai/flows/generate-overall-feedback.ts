@@ -35,7 +35,10 @@ export type GenerateOverallFeedbackInput = z.infer<
 >;
 
 const GenerateOverallFeedbackOutputSchema = z.object({
-  feedback: z.string().describe('A comprehensive summary of the interview performance, including strengths, areas for improvement, and an overall score or assessment.'),
+  summary: z.string().describe('A comprehensive summary of the interview performance.'),
+  strengths: z.array(z.string()).describe('An array of key strengths, with examples.'),
+  areasForImprovement: z.array(z.string()).describe('An array of primary areas for improvement, with examples.'),
+  actionableTips: z.array(z.string()).describe('An array of actionable tips to address the areas for improvement.'),
 });
 export type GenerateOverallFeedbackOutput = z.infer<
   typeof GenerateOverallFeedbackOutputSchema
@@ -56,12 +59,12 @@ const prompt = ai.definePrompt({
 
   Based on the entire interview session provided, generate a comprehensive overview of the candidate's performance.
 
-  Your summary should:
-  1.  Start with an encouraging opening statement.
-  2.  Identify 2-3 key strengths, referencing specific examples from their answers and their scores.
-  3.  Identify 2-3 primary areas for improvement, again referencing specific examples and scores.
-  4.  Provide actionable advice on how to address the areas for improvement.
-  5.  Conclude with a positive and motivational closing statement.
+  Your response MUST be a JSON object with the following fields: 'summary', 'strengths', 'areasForImprovement', 'actionableTips'.
+
+  1.  **summary**: Write an encouraging opening statement, followed by a brief, high-level overview of their performance. Conclude with a motivational closing statement.
+  2.  **strengths**: Identify exactly 2-3 key strengths. For each strength, briefly explain why it's a strength, referencing a specific example from their answers.
+  3.  **areasForImprovement**: Identify exactly 2-3 primary areas for improvement. For each area, briefly explain the issue, referencing a specific example.
+  4.  **actionableTips**: For each area for improvement you identified, provide one concrete, actionable tip. The tip should be a practical piece of advice the student can implement.
 
   Role: {{{role}}}
   Industry: {{{industry}}}
@@ -76,9 +79,7 @@ const prompt = ai.definePrompt({
   Scores -> Clarity: {{this.score.clarity}}/10, Relevance: {{this.score.relevance}}/10, Impact: {{this.score.impact}}/10
   {{/if}}
   ---
-  {{/each}}
-
-  Overall Summary Feedback:`,
+  {{/each}}`,
 });
 
 const generateOverallFeedbackFlow = ai.defineFlow(

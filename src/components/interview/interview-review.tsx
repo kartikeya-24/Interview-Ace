@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import type { InterviewSession, Score } from './types';
+import type { InterviewSession } from './types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { RefreshCw, FileText, MessageSquare, Sparkles, Trophy, Download, Loader2, BarChart2 } from 'lucide-react';
+import { RefreshCw, FileText, MessageSquare, Sparkles, Trophy, Download, Loader2, BarChart2, CheckCircle2, AlertTriangle, Lightbulb } from 'lucide-react';
 import { getOverallFeedback } from '@/app/actions';
+import type { GenerateOverallFeedbackOutput } from '@/ai/flows/generate-overall-feedback';
 import { Skeleton } from '../ui/skeleton';
 import jsPDF from 'jspdf';
 import { PerformanceChart, ChartData } from './performance-chart';
@@ -19,7 +20,7 @@ type InterviewReviewProps = {
 };
 
 export function InterviewReview({ sessions, role, industry, onRestart }: InterviewReviewProps) {
-  const [overallFeedback, setOverallFeedback] = useState('');
+  const [overallFeedback, setOverallFeedback] = useState<GenerateOverallFeedbackOutput | null>(null);
   const [isLoadingFeedback, setIsLoadingFeedback] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -28,10 +29,15 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
       setIsLoadingFeedback(true);
       try {
         const result = await getOverallFeedback(sessions, role, industry);
-        setOverallFeedback(result.feedback);
+        setOverallFeedback(result);
       } catch (error) {
         console.error("Failed to get overall feedback", error);
-        setOverallFeedback("Could not generate overall feedback for this session.");
+        setOverallFeedback({
+            summary: "Could not generate overall feedback for this session.",
+            strengths: [],
+            areasForImprovement: [],
+            actionableTips: []
+        });
       } finally {
         setIsLoadingFeedback(false);
       }
@@ -59,6 +65,7 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
   }, [sessions]);
 
   const handleDownload = () => {
+    if (!overallFeedback) return;
     setIsDownloading(true);
     
     const doc = new jsPDF();
@@ -80,12 +87,12 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(16);
-    doc.text('Overall Performance', margin, y);
+    doc.text('Overall Summary', margin, y);
     y += 8;
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
-    const splitFeedback = doc.splitTextToSize(overallFeedback, pageWidth - margin * 2);
+    const splitFeedback = doc.splitTextToSize(overallFeedback.summary, pageWidth - margin * 2);
     doc.text(splitFeedback, margin, y);
     y += splitFeedback.length * 5 + 10;
     
@@ -156,27 +163,84 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-2">
+      {isLoadingFeedback ? (
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-8 w-1/2"/>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                 <Skeleton className="h-4 w-full" />
+                 <Skeleton className="h-4 w-full" />
+                 <Skeleton className="h-4 w-5/6" />
+            </CardContent>
+        </Card>
+      ) : (
+        <Card>
             <CardHeader>
             <CardTitle className="flex items-center gap-2 font-headline text-2xl">
                 <Sparkles className="h-7 w-7 text-yellow-500" />
-                Overall Performance
+                Overall Summary
             </CardTitle>
             </CardHeader>
             <CardContent>
-            {isLoadingFeedback ? (
-                <div className="space-y-2">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-                </div>
-            ) : (
-                <p className="whitespace-pre-wrap">{overallFeedback}</p>
-            )}
+                <p className="whitespace-pre-wrap">{overallFeedback?.summary}</p>
             </CardContent>
         </Card>
-        <Card>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {isLoadingFeedback ? (
+            <>
+                <Skeleton className="h-64 w-full"/>
+                <Skeleton className="h-64 w-full"/>
+                <Skeleton className="h-64 w-full lg:col-span-2"/>
+            </>
+        ) : (
+           <>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 font-headline text-xl text-green-500">
+                        <CheckCircle2/>
+                        Key Strengths
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <ul className="space-y-3 list-disc pl-5">
+                        {overallFeedback?.strengths.map((item, index) => <li key={index}>{item}</li>)}
+                    </ul>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 font-headline text-xl text-amber-500">
+                        <AlertTriangle/>
+                        Areas for Improvement
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                     <ul className="space-y-3 list-disc pl-5">
+                        {overallFeedback?.areasForImprovement.map((item, index) => <li key={index}>{item}</li>)}
+                    </ul>
+                </CardContent>
+            </Card>
+            <Card className="lg:col-span-2">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 font-headline text-xl text-primary">
+                        <Lightbulb/>
+                        Actionable Tips
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                     <ul className="space-y-3 list-disc pl-5">
+                        {overallFeedback?.actionableTips.map((item, index) => <li key={index}>{item}</li>)}
+                    </ul>
+                </CardContent>
+            </Card>
+           </>
+        )}
+      </div>
+
+       <Card>
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 font-headline text-2xl">
                     <BarChart2 className="h-7 w-7 text-primary"/>
@@ -195,7 +259,6 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
                )}
             </CardContent>
         </Card>
-      </div>
 
       <Accordion type="single" collapsible className="w-full space-y-4">
         {sessions.map((session, index) => (
