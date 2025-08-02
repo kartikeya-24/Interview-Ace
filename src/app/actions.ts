@@ -38,14 +38,21 @@ export async function getAnswerFeedback(
     throw new Error('Question, answer, role, and industry are required.');
   }
   
-  const referenceAnswer = `A strong answer for the role of '${role}' in the '${industry}' industry should ideally use the STAR method (Situation, Task, Action, Result). It should be specific, providing concrete examples that demonstrate the required skills. The candidate should connect their experience directly to the job description, showing a clear understanding of the company's needs and the industry context. It's crucial to be concise, confident, and articulate.`;
+  // First, generate a high-quality reference answer for the given question.
+  const referenceAnswerResult = await generateReferenceAnswer({
+    question,
+    role,
+    industry,
+    persona,
+  });
 
+  // Then, use that reference answer to generate feedback on the student's answer.
   return await generateAnswerFeedback({
     question,
     answer,
     role,
     industry,
-    referenceAnswer,
+    referenceAnswer: referenceAnswerResult.referenceAnswer,
     persona,
   });
 }
