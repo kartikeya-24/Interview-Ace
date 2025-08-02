@@ -2,13 +2,11 @@
 
 import { generateInterviewQuestions } from '@/ai/flows/generate-interview-questions';
 import { generateProjectQuestions } from '@/ai/flows/generate-project-questions';
-import { generateOverallFeedback } from '@/ai/flows/generate-overall-feedback';
 import { generateFollowUpQuestion } from '@/ai/flows/generate-follow-up-question';
 import { generateReferenceAnswer } from '@/ai/flows/generate-reference-answer';
 import { generateAllFeedback } from '@/ai/flows/generate-all-feedback';
 import type { GenerateInterviewQuestionsOutput } from '@/ai/flows/generate-interview-questions';
 import type { GenerateProjectQuestionsOutput } from '@/ai/flows/generate-project-questions';
-import type { GenerateOverallFeedbackOutput, InterviewSession } from '@/ai/flows/generate-overall-feedback';
 import type { GenerateFollowUpQuestionOutput } from '@/ai/flows/generate-follow-up-question';
 import type { GenerateReferenceAnswerOutput } from '@/ai/flows/generate-reference-answer';
 import type { GenerateAllFeedbackOutput, GenerateAllFeedbackInput } from '@/ai/flows/generate-all-feedback';
@@ -60,22 +58,6 @@ export async function getAllFeedback(
   params: GenerateAllFeedbackInput
 ): Promise<GenerateAllFeedbackOutput> {
   return await generateAllFeedback(params);
-}
-
-export async function getOverallFeedback(
-  sessions: InterviewSession[],
-  role: string,
-  industry: string
-): Promise<GenerateOverallFeedbackOutput> {
-  if (!sessions || sessions.length === 0 || !role || !industry) {
-    throw new Error('Sessions, role, and industry are required.');
-  }
-
-  return await generateOverallFeedback({
-    sessions,
-    role,
-    industry,
-  });
 }
 
 export async function getFollowUpQuestion(

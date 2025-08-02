@@ -1,14 +1,11 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import type { InterviewSession } from './types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { RefreshCw, FileText, MessageSquare, Sparkles, Trophy, Download, Loader2, BarChart2, CheckCircle2, AlertTriangle, Lightbulb } from 'lucide-react';
-import { getOverallFeedback } from '@/app/actions';
-import type { GenerateOverallFeedbackOutput } from '@/ai/flows/generate-overall-feedback';
-import { Skeleton } from '../ui/skeleton';
+import { RefreshCw, FileText, MessageSquare, Sparkles, Trophy, Download, Loader2, BarChart2 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { PerformanceChart, ChartData } from './performance-chart';
 
@@ -22,37 +19,8 @@ type InterviewReviewProps = {
 };
 
 export function InterviewReview({ sessions, role, industry, onRestart, interviewType, projectDescription }: InterviewReviewProps) {
-  const [overallFeedback, setOverallFeedback] = useState<GenerateOverallFeedbackOutput | null>(null);
-  const [isLoadingFeedback, setIsLoadingFeedback] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  useEffect(() => {
-    if(interviewType === 'project') {
-        setIsLoadingFeedback(false);
-        // We don't have enough context for overall feedback in project mode yet.
-        return;
-    }
-    const fetchOverallFeedback = async () => {
-      setIsLoadingFeedback(true);
-      try {
-        const result = await getOverallFeedback(sessions, role, industry);
-        setOverallFeedback(result);
-      } catch (error) {
-        console.error("Failed to get overall feedback", error);
-        setOverallFeedback({
-            summary: "Could not generate overall feedback for this session.",
-            strengths: [],
-            areasForImprovement: [],
-            actionableTips: []
-        });
-      } finally {
-        setIsLoadingFeedback(false);
-      }
-    };
-
-    fetchOverallFeedback();
-  }, [sessions, role, industry, interviewType]);
-  
   const chartData = useMemo<ChartData>(() => {
     const scoredSessions = sessions.filter(s => s.score);
     if (scoredSessions.length === 0) return [];
@@ -94,19 +62,6 @@ export function InterviewReview({ sessions, role, industry, onRestart, interview
         doc.text('Project Deep Dive', pageWidth/2, y, {align: 'center'});
     }
     y += 15;
-
-    if(overallFeedback) {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(16);
-        doc.text('Overall Summary', margin, y);
-        y += 8;
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(11);
-        const splitFeedback = doc.splitTextToSize(overallFeedback.summary, pageWidth - margin * 2);
-        doc.text(splitFeedback, margin, y);
-        y += splitFeedback.length * 5 + 10;
-    }
     
     sessions.forEach((session, index) => {
         if (y > pageHeight - margin * 2) {
@@ -178,87 +133,6 @@ export function InterviewReview({ sessions, role, industry, onRestart, interview
             </Button>
         </CardContent>
       </Card>
-
-      {interviewType === 'general' && (
-        <>
-            {isLoadingFeedback ? (
-                <Card>
-                    <CardHeader>
-                        <Skeleton className="h-8 w-1/2"/>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-5/6" />
-                    </CardContent>
-                </Card>
-            ) : (
-                <Card>
-                    <CardHeader>
-                    <CardTitle className="flex items-center gap-2 font-headline text-2xl">
-                        <Sparkles className="h-7 w-7 text-yellow-500" />
-                        Overall Summary
-                    </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="whitespace-pre-wrap">{overallFeedback?.summary}</p>
-                    </CardContent>
-                </Card>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {isLoadingFeedback ? (
-                    <>
-                        <Skeleton className="h-64 w-full"/>
-                        <Skeleton className="h-64 w-full"/>
-                        <Skeleton className="h-64 w-full lg:col-span-2"/>
-                    </>
-                ) : (
-                <>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 font-headline text-xl text-green-500">
-                                <CheckCircle2/>
-                                Key Strengths
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ul className="space-y-3 list-disc pl-5">
-                                {overallFeedback?.strengths.map((item, index) => <li key={index}>{item}</li>)}
-                            </ul>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 font-headline text-xl text-amber-500">
-                                <AlertTriangle/>
-                                Areas for Improvement
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ul className="space-y-3 list-disc pl-5">
-                                {overallFeedback?.areasForImprovement.map((item, index) => <li key={index}>{item}</li>)}
-                            </ul>
-                        </CardContent>
-                    </Card>
-                    <Card className="lg:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 font-headline text-xl text-primary">
-                                <Lightbulb/>
-                                Actionable Tips
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ul className="space-y-3 list-disc pl-5">
-                                {overallFeedback?.actionableTips.map((item, index) => <li key={index}>{item}</li>)}
-                            </ul>
-                        </CardContent>
-                    </Card>
-                </>
-                )}
-            </div>
-        </>
-      )}
 
        <Card>
             <CardHeader>
