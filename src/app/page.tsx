@@ -33,7 +33,7 @@ export default function Home() {
     industry: string,
     company?: string,
     projectDescription: string,
-    numberOfQuestions: number,
+    numberOfQuestions: string,
     staminaMode: boolean,
     persona: string
   }) => {
@@ -46,17 +46,18 @@ export default function Home() {
     setPersona(values.persona);
 
     try {
+      const numberOfQuestions = parseInt(values.numberOfQuestions, 10);
       const params = values.interviewType === 'general' ? {
         interviewType: 'general' as const,
         role: values.role,
         industry: values.industry,
         company: values.company,
-        numberOfQuestions: values.numberOfQuestions,
+        numberOfQuestions: numberOfQuestions,
         persona: values.persona
       } : {
         interviewType: 'project' as const,
         projectDescription: values.projectDescription,
-        numberOfQuestions: values.numberOfQuestions,
+        numberOfQuestions: numberOfQuestions,
         persona: values.persona
       }
 
