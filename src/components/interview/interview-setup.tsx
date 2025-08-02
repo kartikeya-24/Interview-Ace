@@ -148,30 +148,24 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                       className="grid grid-cols-1 sm:grid-cols-3 gap-2"
                     >
                       <FormItem>
-                        <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has([data-state=checked])]:border-primary">
+                        <RadioGroupItem value="Standard" id="persona-standard" className="sr-only" />
+                        <FormLabel htmlFor="persona-standard" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 cursor-pointer [&:has(:checked)]:border-primary h-full">
                            <User className="h-6 w-6"/>
                            Standard
-                           <FormControl>
-                              <RadioGroupItem value="Standard" className="sr-only"/>
-                           </FormControl>
                         </FormLabel>
                       </FormItem>
                       <FormItem>
-                        <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has([data-state=checked])]:border-primary">
+                        <RadioGroupItem value="Friendly" id="persona-friendly" className="sr-only" />
+                        <FormLabel htmlFor="persona-friendly" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 cursor-pointer [&:has(:checked)]:border-primary h-full">
                            <UserCheck className="h-6 w-6 text-green-500"/>
                            Friendly
-                           <FormControl>
-                              <RadioGroupItem value="Friendly" className="sr-only"/>
-                           </FormControl>
                         </FormLabel>
                       </FormItem>
                       <FormItem>
-                         <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has([data-state=checked])]:border-primary">
+                        <RadioGroupItem value="Strict & Technical" id="persona-strict" className="sr-only" />
+                        <FormLabel htmlFor="persona-strict" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 cursor-pointer [&:has(:checked)]:border-primary h-full">
                            <UserX className="h-6 w-6 text-red-500"/>
                            Strict & Technical
-                           <FormControl>
-                              <RadioGroupItem value="Strict & Technical" className="sr-only"/>
-                           </FormControl>
                         </FormLabel>
                       </FormItem>
                     </RadioGroup>
