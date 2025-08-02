@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -101,7 +102,7 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      value={field.value}
+                      defaultValue={field.value}
                       className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-8"
                     >
                       <FormItem className="flex items-center space-x-3 space-y-0">
@@ -134,7 +135,7 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                 </FormItem>
               )}
             />
-             <FormField
+            <FormField
               control={form.control}
               name="persona"
               render={({ field }) => (
@@ -144,29 +145,35 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                     <RadioGroup
                       onValueChange={field.onChange}
                       value={field.value}
-                      className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+                      className="grid grid-cols-1 sm:grid-cols-3 gap-2"
                     >
-                      <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has(:checked)]:border-primary">
-                         <User className="h-6 w-6"/>
-                         Standard
-                         <FormControl>
-                            <RadioGroupItem value="Standard" className="sr-only"/>
-                         </FormControl>
-                      </FormLabel>
-                      <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has(:checked)]:border-primary">
-                         <UserCheck className="h-6 w-6 text-green-500"/>
-                         Friendly
-                         <FormControl>
-                            <RadioGroupItem value="Friendly" className="sr-only"/>
-                         </FormControl>
-                      </FormLabel>
-                      <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has(:checked)]:border-primary">
-                         <UserX className="h-6 w-6 text-red-500"/>
-                         Strict & Technical
-                         <FormControl>
-                            <RadioGroupItem value="Strict & Technical" className="sr-only"/>
-                         </FormControl>
-                      </FormLabel>
+                      <FormItem>
+                        <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has([data-state=checked])]:border-primary">
+                           <User className="h-6 w-6"/>
+                           Standard
+                           <FormControl>
+                              <RadioGroupItem value="Standard" className="sr-only"/>
+                           </FormControl>
+                        </FormLabel>
+                      </FormItem>
+                      <FormItem>
+                        <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has([data-state=checked])]:border-primary">
+                           <UserCheck className="h-6 w-6 text-green-500"/>
+                           Friendly
+                           <FormControl>
+                              <RadioGroupItem value="Friendly" className="sr-only"/>
+                           </FormControl>
+                        </FormLabel>
+                      </FormItem>
+                      <FormItem>
+                         <FormLabel className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 [&:has([data-state=checked])]:border-primary">
+                           <UserX className="h-6 w-6 text-red-500"/>
+                           Strict & Technical
+                           <FormControl>
+                              <RadioGroupItem value="Strict & Technical" className="sr-only"/>
+                           </FormControl>
+                        </FormLabel>
+                      </FormItem>
                     </RadioGroup>
                   </FormControl>
                   <FormMessage />
