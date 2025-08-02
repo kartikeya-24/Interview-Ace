@@ -73,7 +73,7 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
       role: '',
       industry: '',
       projectDescription: '',
-      numberOfQuestions: '5',
+      numberOfQuestions: '10',
       company: '',
       staminaMode: false,
       persona: 'Standard',
@@ -258,18 +258,10 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                         >
                           <FormItem className="flex items-center space-x-3 space-y-0">
                             <FormControl>
-                              <RadioGroupItem value="3" />
-                            </FormControl>
-                            <FormLabel className="font-normal">
-                              Short (3 Qs)
-                            </FormLabel>
-                          </FormItem>
-                          <FormItem className="flex items-center space-x-3 space-y-0">
-                            <FormControl>
                               <RadioGroupItem value="5" />
                             </FormControl>
                             <FormLabel className="font-normal">
-                              Medium (5 Qs)
+                              Short (5 Qs)
                             </FormLabel>
                           </FormItem>
                           <FormItem className="flex items-center space-x-3 space-y-0">
@@ -277,7 +269,15 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                               <RadioGroupItem value="10" />
                             </FormControl>
                             <FormLabel className="font-normal">
-                              Long (10 Qs)
+                              Medium (10 Qs)
+                            </FormLabel>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="20" />
+                            </FormControl>
+                            <FormLabel className="font-normal">
+                              Long (20 Qs)
                             </FormLabel>
                           </FormItem>
                         </RadioGroup>
