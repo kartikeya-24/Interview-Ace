@@ -89,8 +89,7 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
     let fieldsToValidate: (keyof z.infer<typeof formSchema>)[] = [];
     if (currentStep === STEPS.TYPE) {
         fieldsToValidate = ['interviewType'];
-    }
-    if (currentStep === STEPS.DETAILS) {
+    } else if (currentStep === STEPS.DETAILS) {
         fieldsToValidate = interviewType === 'general' ? ['role', 'industry'] : ['projectDescription'];
     }
     
@@ -104,6 +103,14 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
     setIsSubmitting(true);
     await onSubmit(values);
   };
+
+  const handleFinalSubmit = async () => {
+    const fieldsToValidate: (keyof z.infer<typeof formSchema>)[] = ['numberOfQuestions', 'persona', 'staminaMode'];
+    const isValid = await form.trigger(fieldsToValidate);
+    if (isValid) {
+      handleFormSubmit(form.getValues());
+    }
+  }
   
   const progressValue = (currentStep / TOTAL_STEPS) * 100;
 
@@ -118,7 +125,7 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
+          <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
             
             {currentStep === STEPS.TYPE && (
               <div className="space-y-6">
@@ -363,7 +370,7 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
               {currentStep < TOTAL_STEPS ? (
                 <Button type="button" className="w-full" onClick={handleNextStep}>Next</Button>
               ) : (
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                <Button type="button" className="w-full" disabled={isSubmitting} onClick={handleFinalSubmit}>
                   {isSubmitting ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
