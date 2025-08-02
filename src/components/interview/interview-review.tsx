@@ -270,7 +270,7 @@ export function InterviewReview({ sessions, role, industry, onRestart, interview
             <CardContent>
                {chartData.length === 0 ? (
                  <div className="text-center text-muted-foreground py-8">
-                    <p>Performance metrics are not available for Stamina Mode or Project Deep Dives yet.</p>
+                    <p>Performance metrics are not available for this interview mode.</p>
                  </div>
                ) : (
                  <PerformanceChart data={chartData}/>

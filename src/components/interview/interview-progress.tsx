@@ -15,10 +15,7 @@ type InterviewProgressProps = {
   session: InterviewSession;
   currentQuestionIndex: number;
   totalQuestions: number;
-  staminaMode: boolean;
-  onSubmitAnswer: (answer: string) => Promise<void>;
-  onNextQuestion: () => void;
-  onFollowUp: () => Promise<void>;
+  onSubmitAnswer: (answer: string) => void;
   onShowIdealAnswer: () => Promise<void>;
 };
 
@@ -26,15 +23,11 @@ export function InterviewProgress({
   session,
   currentQuestionIndex,
   totalQuestions,
-  staminaMode,
   onSubmitAnswer,
-  onNextQuestion,
-  onFollowUp,
   onShowIdealAnswer,
 }: InterviewProgressProps) {
   const [answer, setAnswer] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isGettingFollowUp, setIsGettingFollowUp] = useState(false);
   const [isGettingIdealAnswer, setIsGettingIdealAnswer] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isSpeechRecognitionSupported, setIsSpeechRecognitionSupported] = useState(true);
@@ -47,6 +40,7 @@ export function InterviewProgress({
 
   useEffect(() => {
     setAnswer('');
+    setIsSubmitting(false);
   }, [session.question]);
   
   useEffect(() => {
@@ -125,15 +119,8 @@ export function InterviewProgress({
     if(isRecording) {
       recognitionRef.current?.stop();
     }
-    await onSubmitAnswer(answer);
-    setIsSubmitting(false);
+    onSubmitAnswer(answer);
   };
-  
-  const handleFollowUp = async () => {
-    setIsGettingFollowUp(true);
-    await onFollowUp();
-    setIsGettingFollowUp(false);
-  }
   
   const handleShowIdealAnswer = async () => {
     setIsGettingIdealAnswer(true);
@@ -141,9 +128,7 @@ export function InterviewProgress({
     setIsGettingIdealAnswer(false);
   }
 
-  const isInputDisabled = !!session.feedback || isSubmitting;
-  const showFeedback = !staminaMode && (isSubmitting || session.feedback);
-  const showIdealAnswer = !staminaMode && session.feedback && !isSubmitting;
+  const isInputDisabled = isSubmitting;
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-6">
@@ -189,96 +174,48 @@ export function InterviewProgress({
                         {isRecording ? 'Stop Recording' : 'Record Answer'}
                     </Button>
                 )}
-                <Button onClick={handleSubmit} disabled={!answer.trim() || isSubmitting || !!session.feedback} className="w-full sm:w-auto">
+                <Button onClick={handleSubmit} disabled={!answer.trim() || isSubmitting} className="w-full sm:w-auto">
                     {isSubmitting ? (
                     <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {staminaMode ? 'Submitting...' : 'Getting Feedback...'}
+                        Submitting...
                     </>
-                    ) : staminaMode ? (
-                    currentQuestionIndex < totalQuestions - 1 ? 'Next Question' : 'Finish & Review'
                     ) : (
-                    'Get Feedback'
+                    currentQuestionIndex < totalQuestions - 1 ? 'Next Question' : 'Finish & Review'
                     )}
                 </Button>
             </CardFooter>
         </Card>
-
-        {showFeedback && (
-            <Card className="bg-card">
+        
+        <Card>
             <CardHeader>
-                <CardTitle className="font-headline text-xl flex items-center justify-between gap-2 text-accent-foreground">
-                <div className="flex items-center gap-2">
-                    <Sparkles className="h-6 w-6 text-yellow-400" />
-                    AI Feedback
-                </div>
+                <CardTitle className="font-headline text-xl flex items-center gap-2 text-primary">
+                    <Lightbulb className="h-6 w-6 text-amber-400" />
+                    Ideal Answer
                 </CardTitle>
             </CardHeader>
-            <CardContent className="min-h-[100px]">
-                {isSubmitting ? (
+            <CardContent>
+            {session.referenceAnswer ? (
+                <p className="whitespace-pre-wrap text-card-foreground/90">{session.referenceAnswer}</p>
+            ) : (
+                isGettingIdealAnswer ? (
                     <div className="space-y-2">
                         <Skeleton className="h-4 w-full" />
                         <Skeleton className="h-4 w-full" />
                         <Skeleton className="h-4 w-3/4" />
                     </div>
                 ) : (
-                    <p className="whitespace-pre-wrap text-card-foreground/90">{session.feedback}</p>
-                )}
-            </CardContent>
-            {session.feedback && !isSubmitting && (
-                <CardFooter className="flex flex-col sm:flex-row justify-end gap-2">
-                    <Button onClick={handleFollowUp} variant="outline" disabled={isGettingFollowUp || !!session.referenceAnswer}>
-                    {isGettingFollowUp ? (
-                        <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Generating...
-                        </>
-                    ) : (
-                        <>
-                        <CornerDownLeft className="mr-2"/>
-                        Ask Follow-up
-                        </>
-                    )}
-                    </Button>
-                    <Button onClick={onNextQuestion}>
-                    {currentQuestionIndex < totalQuestions - 1 ? 'Next Question' : 'Finish Interview'}
-                    </Button>
-                </CardFooter>
+                    <div className="flex flex-col items-center text-center gap-4">
+                        <p className="text-muted-foreground">Want to see how an expert would answer this question?</p>
+                        <Button onClick={handleShowIdealAnswer} variant="secondary">
+                            <Sparkles className="mr-2 h-4 w-4" />
+                            Show Ideal Answer
+                        </Button>
+                    </div>
+                )
             )}
-            </Card>
-        )}
-
-        {showIdealAnswer && (
-            <Card>
-                <CardHeader>
-                    <CardTitle className="font-headline text-xl flex items-center gap-2 text-primary">
-                        <Lightbulb className="h-6 w-6 text-amber-400" />
-                        Ideal Answer
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                {session.referenceAnswer ? (
-                    <p className="whitespace-pre-wrap text-card-foreground/90">{session.referenceAnswer}</p>
-                ) : (
-                    isGettingIdealAnswer ? (
-                        <div className="space-y-2">
-                            <Skeleton className="h-4 w-full" />
-                            <Skeleton className="h-4 w-full" />
-                            <Skeleton className="h-4 w-3/4" />
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-center text-center gap-4">
-                            <p className="text-muted-foreground">Want to see how an expert would answer this question?</p>
-                            <Button onClick={handleShowIdealAnswer} variant="secondary">
-                                <Sparkles className="mr-2 h-4 w-4" />
-                                Show Ideal Answer
-                            </Button>
-                        </div>
-                    )
-                )}
-                </CardContent>
-            </Card>
-        )}
+            </CardContent>
+        </Card>
     </div>
   );
 }
