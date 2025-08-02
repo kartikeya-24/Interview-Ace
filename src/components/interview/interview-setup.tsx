@@ -145,29 +145,29 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
                     <RadioGroup
                       onValueChange={field.onChange}
                       value={field.value}
-                      className="grid grid-cols-1 sm:grid-cols-3 gap-2"
+                      className="grid grid-cols-1 sm:grid-cols-3 gap-4"
                     >
-                      <FormItem>
+                      <div>
                         <RadioGroupItem value="Standard" id="persona-standard" className="sr-only" />
-                        <FormLabel htmlFor="persona-standard" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 cursor-pointer [&:has(:checked)]:border-primary h-full">
+                        <FormLabel htmlFor="persona-standard" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full">
                            <User className="h-6 w-6"/>
                            Standard
                         </FormLabel>
-                      </FormItem>
-                      <FormItem>
+                      </div>
+                      <div>
                         <RadioGroupItem value="Friendly" id="persona-friendly" className="sr-only" />
-                        <FormLabel htmlFor="persona-friendly" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 cursor-pointer [&:has(:checked)]:border-primary h-full">
+                        <FormLabel htmlFor="persona-friendly" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full">
                            <UserCheck className="h-6 w-6 text-green-500"/>
                            Friendly
                         </FormLabel>
-                      </FormItem>
-                      <FormItem>
+                      </div>
+                      <div>
                         <RadioGroupItem value="Strict & Technical" id="persona-strict" className="sr-only" />
-                        <FormLabel htmlFor="persona-strict" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border p-4 cursor-pointer [&:has(:checked)]:border-primary h-full">
+                        <FormLabel htmlFor="persona-strict" className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full">
                            <UserX className="h-6 w-6 text-red-500"/>
                            Strict & Technical
                         </FormLabel>
-                      </FormItem>
+                      </div>
                     </RadioGroup>
                   </FormControl>
                   <FormMessage />
