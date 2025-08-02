@@ -5,7 +5,7 @@
  *
  * - generateAllFeedback - A function that handles feedback generation for multiple Q&A pairs.
  * - GenerateAllFeedbackInput - The input type for the generateAllFeedback function.
- * - GenerateAllFeedbackOutput - The return type for the generateAllFeedback function.
+ * - GenerateAllFeedbackOutput - The return type for the generateAllfeedback function.
  */
 
 import {ai} from '@/ai/genkit';
@@ -25,7 +25,7 @@ const SessionSchema = z.object({
     answer: z.string(),
 });
 
-export const GenerateAllFeedbackInputSchema = z.object({
+const GenerateAllFeedbackInputSchema = z.object({
   sessions: z.array(SessionSchema).describe("An array of question and answer pairs from the interview."),
   role: z.string().optional().describe('The role the student is interviewing for.'),
   industry: z.string().optional().describe('The industry the student is interviewing in.'),
