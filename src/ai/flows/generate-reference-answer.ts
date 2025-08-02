@@ -39,7 +39,7 @@ const prompt = ai.definePrompt({
   name: 'generateReferenceAnswerPrompt',
   input: {schema: GenerateReferenceAnswerInputSchema},
   output: {schema: GenerateReferenceAnswerOutputSchema},
-  model: 'googleai/gemini-1.5-pro-latest',
+  model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert career coach. Generate an ideal, detailed reference answer for the given interview question.
   
   {{#if projectDescription}}
