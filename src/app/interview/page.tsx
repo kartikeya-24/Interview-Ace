@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from "@/hooks/use-toast"
 import { getInterviewQuestions, getReferenceAnswer, getAllFeedback } from '@/app/actions';
 
@@ -24,6 +24,13 @@ export default function InterviewPage() {
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [persona, setPersona] = useState('Standard');
+  const [pageKey, setPageKey] = useState<number | null>(null);
+
+
+  useEffect(() => {
+    // This ensures this code runs only on the client, avoiding hydration mismatches.
+    setPageKey(Math.random());
+  }, []);
 
   const { toast } = useToast();
 
@@ -191,9 +198,14 @@ export default function InterviewPage() {
     setPersona('Standard');
     setInterviewType('general');
     setStep('setup');
+    setPageKey(Math.random());
   };
 
   const renderContent = () => {
+    if (pageKey === null) {
+        return null; // Don't render until the client-side key is generated
+    }
+
     switch (step) {
       case 'setup':
         return <InterviewSetup onSubmit={handleStartInterview} />;
@@ -239,7 +251,7 @@ export default function InterviewPage() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-start bg-background p-4">
       <InterviewHeader />
-      <div className="w-full flex-grow flex items-start justify-center pt-8">
+      <div key={pageKey} className="w-full flex-grow flex items-start justify-center pt-8">
         {renderContent()}
       </div>
     </main>
