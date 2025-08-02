@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast"
-import { getInterviewQuestions, getAnswerFeedback, getFollowUpQuestion, getReferenceAnswer } from '@/app/actions';
+import { getInterviewQuestions, getAnswerFeedback, getFollowUpQuestion, getReferenceAnswer, getAllFeedback } from '@/app/actions';
 
 import type { InterviewSession } from '@/components/interview/types';
 import { InterviewHeader } from '@/components/interview/interview-header';
@@ -177,30 +177,29 @@ export default function InterviewPage() {
   
   const generateAllFeedback = async () => {
     setStep('loading');
-    let sessionsWithFeedback = [...sessions];
+    
     try {
-      for (let i = 0; i < sessionsWithFeedback.length; i++) {
-        const session = sessionsWithFeedback[i];
-        if (session.answer && !session.feedback) {
-          const params = interviewType === 'general' ? {
-            interviewType: 'general' as const,
-            question: session.question,
-            answer: session.answer,
-            role,
-            industry,
-            persona,
-          } : {
-            interviewType: 'project' as const,
-            question: session.question,
-            answer: session.answer,
-            projectDescription,
-            persona,
-          };
-          const { feedback, score } = await getAnswerFeedback(params);
-          sessionsWithFeedback[i] = { ...session, feedback, score };
-        }
-      }
+      const params = {
+        sessions: sessions.map(({ question, answer }) => ({ question, answer })),
+        persona,
+        role: interviewType === 'general' ? role : undefined,
+        industry: interviewType === 'general' ? industry : undefined,
+        projectDescription: interviewType === 'project' ? projectDescription : undefined,
+      };
+
+      const { allFeedback } = await getAllFeedback(params);
+
+      const sessionsWithFeedback = sessions.map((session, index) => {
+        const feedbackData = allFeedback[index];
+        return {
+          ...session,
+          feedback: feedbackData?.feedback || "Sorry, I couldn't generate feedback for this answer.",
+          score: feedbackData?.score
+        };
+      });
+      
       setSessions(sessionsWithFeedback);
+
     } catch (error) {
        console.error("Error generating feedback for all sessions", error);
        toast({
@@ -208,6 +207,8 @@ export default function InterviewPage() {
          title: "Error",
          description: "An error occurred while generating your feedback.",
        });
+       const sessionsWithErrorMessage = sessions.map(s => ({...s, feedback: "Sorry, I couldn't generate feedback for this answer."}));
+       setSessions(sessionsWithErrorMessage);
     } finally {
         setStep('review');
     }

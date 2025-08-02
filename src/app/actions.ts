@@ -6,12 +6,14 @@ import { generateAnswerFeedback } from '@/ai/flows/generate-answer-feedback';
 import { generateOverallFeedback } from '@/ai/flows/generate-overall-feedback';
 import { generateFollowUpQuestion } from '@/ai/flows/generate-follow-up-question';
 import { generateReferenceAnswer } from '@/ai/flows/generate-reference-answer';
+import { generateAllFeedback } from '@/ai/flows/generate-all-feedback';
 import type { GenerateInterviewQuestionsOutput } from '@/ai/flows/generate-interview-questions';
 import type { GenerateProjectQuestionsOutput } from '@/ai/flows/generate-project-questions';
 import type { GenerateAnswerFeedbackOutput } from '@/ai/flows/generate-answer-feedback';
 import type { GenerateOverallFeedbackOutput, InterviewSession } from '@/ai/flows/generate-overall-feedback';
 import type { GenerateFollowUpQuestionOutput } from '@/ai/flows/generate-follow-up-question';
 import type { GenerateReferenceAnswerOutput } from '@/ai/flows/generate-reference-answer';
+import type { GenerateAllFeedbackOutput, GenerateAllFeedbackInput } from '@/ai/flows/generate-all-feedback';
 
 type InterviewQuestionRequest = {
   interviewType: 'general';
@@ -82,6 +84,12 @@ export async function getAnswerFeedback(
     projectDescription: params.interviewType === 'project' ? params.projectDescription : undefined,
     persona,
   });
+}
+
+export async function getAllFeedback(
+  params: GenerateAllFeedbackInput
+): Promise<GenerateAllFeedbackOutput> {
+  return await generateAllFeedback(params);
 }
 
 export async function getOverallFeedback(
