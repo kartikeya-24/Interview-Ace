@@ -27,6 +27,33 @@ export default function InterviewPage() {
 
   const { toast } = useToast();
 
+  const handleApiError = (error: any, defaultMessage: string) => {
+    console.error(error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+
+    if (errorMessage.includes('429') || /quota/i.test(errorMessage)) {
+      toast({
+        variant: "destructive",
+        title: "API Quota Exceeded",
+        description: "Your Google AI API key has reached its free tier limit. Please generate a new key in a new project from the Google AI Studio and update your .env file.",
+        duration: 10000,
+      });
+    } else if (errorMessage.includes('GEMINI_API_KEY is not defined')) {
+       toast({
+        variant: "destructive",
+        title: "API Key Missing",
+        description: "Your GEMINI_API_KEY is missing. Please add it to your .env file.",
+        duration: 10000,
+      });
+    } else {
+       toast({
+        variant: "destructive",
+        title: "Error",
+        description: defaultMessage,
+      });
+    }
+  }
+
   const handleStartInterview = async (values: {
     interviewType: InterviewType,
     role: string,
@@ -74,12 +101,7 @@ export default function InterviewPage() {
         setStep('setup');
       }
     } catch (error) {
-      console.error(error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to generate interview questions. Please try again later.",
-      });
+      handleApiError(error, "Failed to generate interview questions. Please try again later.");
       setStep('setup');
     }
   };
@@ -122,12 +144,7 @@ export default function InterviewPage() {
         updatedSessions[currentQuestionIndex] = { ...currentSession, referenceAnswer };
         setSessions(updatedSessions);
     } catch (error) {
-         console.error(error);
-         toast({
-            variant: "destructive",
-            title: "Error",
-            description: "Failed to generate the ideal answer. Please try again.",
-         });
+         handleApiError(error, "Failed to generate the ideal answer. Please try again.");
     }
   };
   
@@ -157,12 +174,7 @@ export default function InterviewPage() {
       setSessions(sessionsWithFeedback);
 
     } catch (error) {
-       console.error("Error generating feedback for all sessions", error);
-       toast({
-         variant: "destructive",
-         title: "Error",
-         description: "An error occurred while generating your feedback.",
-       });
+       handleApiError(error, "An error occurred while generating your feedback.");
        const sessionsWithErrorMessage = finalSessions.map(s => ({...s, feedback: "Sorry, I couldn't generate feedback for this answer."}));
        setSessions(sessionsWithErrorMessage);
     } finally {
