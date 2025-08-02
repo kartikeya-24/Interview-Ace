@@ -17,14 +17,21 @@ type InterviewReviewProps = {
   role: string;
   industry: string;
   onRestart: () => void;
+  interviewType: 'general' | 'project';
+  projectDescription?: string;
 };
 
-export function InterviewReview({ sessions, role, industry, onRestart }: InterviewReviewProps) {
+export function InterviewReview({ sessions, role, industry, onRestart, interviewType, projectDescription }: InterviewReviewProps) {
   const [overallFeedback, setOverallFeedback] = useState<GenerateOverallFeedbackOutput | null>(null);
   const [isLoadingFeedback, setIsLoadingFeedback] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
+    if(interviewType === 'project') {
+        setIsLoadingFeedback(false);
+        // We don't have enough context for overall feedback in project mode yet.
+        return;
+    }
     const fetchOverallFeedback = async () => {
       setIsLoadingFeedback(true);
       try {
@@ -44,7 +51,7 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
     };
 
     fetchOverallFeedback();
-  }, [sessions, role, industry]);
+  }, [sessions, role, industry, interviewType]);
   
   const chartData = useMemo<ChartData>(() => {
     const scoredSessions = sessions.filter(s => s.score);
@@ -65,7 +72,6 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
   }, [sessions]);
 
   const handleDownload = () => {
-    if (!overallFeedback) return;
     setIsDownloading(true);
     
     const doc = new jsPDF();
@@ -80,21 +86,27 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
     y += 10;
 
     doc.setFontSize(14);
-    doc.text(`Role: ${role}`, pageWidth / 2, y, { align: 'center' });
-    y += 7;
-    doc.text(`Industry: ${industry}`, pageWidth / 2, y, { align: 'center' });
+    if(interviewType === 'general'){
+        doc.text(`Role: ${role}`, pageWidth / 2, y, { align: 'center' });
+        y += 7;
+        doc.text(`Industry: ${industry}`, pageWidth / 2, y, { align: 'center' });
+    } else {
+        doc.text('Project Deep Dive', pageWidth/2, y, {align: 'center'});
+    }
     y += 15;
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(16);
-    doc.text('Overall Summary', margin, y);
-    y += 8;
+    if(overallFeedback) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(16);
+        doc.text('Overall Summary', margin, y);
+        y += 8;
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(11);
-    const splitFeedback = doc.splitTextToSize(overallFeedback.summary, pageWidth - margin * 2);
-    doc.text(splitFeedback, margin, y);
-    y += splitFeedback.length * 5 + 10;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(11);
+        const splitFeedback = doc.splitTextToSize(overallFeedback.summary, pageWidth - margin * 2);
+        doc.text(splitFeedback, margin, y);
+        y += splitFeedback.length * 5 + 10;
+    }
     
     sessions.forEach((session, index) => {
         if (y > pageHeight - margin * 2) {
@@ -134,6 +146,10 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
     doc.save('Interview_Report.pdf');
     setIsDownloading(false);
   }
+  
+  const reviewTitle = interviewType === 'general' 
+    ? <>Here's a review of your session for the <span className="font-semibold text-primary">{role}</span> role in <span className="font-semibold text-primary">{industry}</span>.</>
+    : "Here's a review of your Project Deep Dive session.";
 
   return (
     <div className="w-full max-w-4xl space-y-8 animate-in fade-in duration-500">
@@ -144,7 +160,7 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
           </div>
           <CardTitle className="font-headline text-3xl mt-4">Interview Complete!</CardTitle>
           <CardDescription className="text-lg">
-            Great work! Here's a review of your session for the <span className="font-semibold text-primary">{role}</span> role in <span className="font-semibold text-primary">{industry}</span>.
+            Great work! {reviewTitle}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col sm:flex-row gap-2 items-center justify-center">
@@ -152,7 +168,7 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Start New Interview
             </Button>
-            <Button onClick={handleDownload} variant="outline" disabled={isDownloading || isLoadingFeedback}>
+            <Button onClick={handleDownload} variant="outline" disabled={isDownloading}>
                 {isDownloading ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
@@ -163,82 +179,86 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
         </CardContent>
       </Card>
 
-      {isLoadingFeedback ? (
-        <Card>
-            <CardHeader>
-                <Skeleton className="h-8 w-1/2"/>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                 <Skeleton className="h-4 w-full" />
-                 <Skeleton className="h-4 w-full" />
-                 <Skeleton className="h-4 w-5/6" />
-            </CardContent>
-        </Card>
-      ) : (
-        <Card>
-            <CardHeader>
-            <CardTitle className="flex items-center gap-2 font-headline text-2xl">
-                <Sparkles className="h-7 w-7 text-yellow-500" />
-                Overall Summary
-            </CardTitle>
-            </CardHeader>
-            <CardContent>
-                <p className="whitespace-pre-wrap">{overallFeedback?.summary}</p>
-            </CardContent>
-        </Card>
-      )}
+      {interviewType === 'general' && (
+        <>
+            {isLoadingFeedback ? (
+                <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-1/2"/>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-5/6" />
+                    </CardContent>
+                </Card>
+            ) : (
+                <Card>
+                    <CardHeader>
+                    <CardTitle className="flex items-center gap-2 font-headline text-2xl">
+                        <Sparkles className="h-7 w-7 text-yellow-500" />
+                        Overall Summary
+                    </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="whitespace-pre-wrap">{overallFeedback?.summary}</p>
+                    </CardContent>
+                </Card>
+            )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {isLoadingFeedback ? (
-            <>
-                <Skeleton className="h-64 w-full"/>
-                <Skeleton className="h-64 w-full"/>
-                <Skeleton className="h-64 w-full lg:col-span-2"/>
-            </>
-        ) : (
-           <>
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2 font-headline text-xl text-green-500">
-                        <CheckCircle2/>
-                        Key Strengths
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <ul className="space-y-3 list-disc pl-5">
-                        {overallFeedback?.strengths.map((item, index) => <li key={index}>{item}</li>)}
-                    </ul>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2 font-headline text-xl text-amber-500">
-                        <AlertTriangle/>
-                        Areas for Improvement
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                     <ul className="space-y-3 list-disc pl-5">
-                        {overallFeedback?.areasForImprovement.map((item, index) => <li key={index}>{item}</li>)}
-                    </ul>
-                </CardContent>
-            </Card>
-            <Card className="lg:col-span-2">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2 font-headline text-xl text-primary">
-                        <Lightbulb/>
-                        Actionable Tips
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                     <ul className="space-y-3 list-disc pl-5">
-                        {overallFeedback?.actionableTips.map((item, index) => <li key={index}>{item}</li>)}
-                    </ul>
-                </CardContent>
-            </Card>
-           </>
-        )}
-      </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {isLoadingFeedback ? (
+                    <>
+                        <Skeleton className="h-64 w-full"/>
+                        <Skeleton className="h-64 w-full"/>
+                        <Skeleton className="h-64 w-full lg:col-span-2"/>
+                    </>
+                ) : (
+                <>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 font-headline text-xl text-green-500">
+                                <CheckCircle2/>
+                                Key Strengths
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <ul className="space-y-3 list-disc pl-5">
+                                {overallFeedback?.strengths.map((item, index) => <li key={index}>{item}</li>)}
+                            </ul>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 font-headline text-xl text-amber-500">
+                                <AlertTriangle/>
+                                Areas for Improvement
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <ul className="space-y-3 list-disc pl-5">
+                                {overallFeedback?.areasForImprovement.map((item, index) => <li key={index}>{item}</li>)}
+                            </ul>
+                        </CardContent>
+                    </Card>
+                    <Card className="lg:col-span-2">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 font-headline text-xl text-primary">
+                                <Lightbulb/>
+                                Actionable Tips
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <ul className="space-y-3 list-disc pl-5">
+                                {overallFeedback?.actionableTips.map((item, index) => <li key={index}>{item}</li>)}
+                            </ul>
+                        </CardContent>
+                    </Card>
+                </>
+                )}
+            </div>
+        </>
+      )}
 
        <Card>
             <CardHeader>
@@ -248,11 +268,9 @@ export function InterviewReview({ sessions, role, industry, onRestart }: Intervi
                 </CardTitle>
             </CardHeader>
             <CardContent>
-               {isLoadingFeedback ? (
-                 <div className="space-y-4 pt-4">
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
+               {chartData.length === 0 ? (
+                 <div className="text-center text-muted-foreground py-8">
+                    <p>Performance metrics are not available for Stamina Mode or Project Deep Dives yet.</p>
                  </div>
                ) : (
                  <PerformanceChart data={chartData}/>

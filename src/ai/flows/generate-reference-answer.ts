@@ -13,8 +13,9 @@ import {z} from 'genkit';
 
 const GenerateReferenceAnswerInputSchema = z.object({
   question: z.string().describe('The interview question.'),
-  role: z.string().describe('The role the student is interviewing for.'),
-  industry: z.string().describe('The industry the student is interviewing in.'),
+  role: z.string().optional().describe('The role the student is interviewing for.'),
+  industry: z.string().optional().describe('The industry the student is interviewing in.'),
+  projectDescription: z.string().optional().describe('The description of the project being discussed.'),
   persona: z.string().optional().describe('The selected interviewer persona.'),
 });
 export type GenerateReferenceAnswerInput = z.infer<
@@ -40,8 +41,12 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateReferenceAnswerOutputSchema},
   model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert career coach. Generate an ideal, detailed reference answer for the given interview question.
-
+  
+  {{#if projectDescription}}
+  The answer should be in the context of the following project: {{{projectDescription}}}.
+  {{else}}
   The answer should be tailored for a candidate applying for the role of {{{role}}} in the {{{industry}}} industry.
+  {{/if}}
   
   Structure the answer using the STAR method (Situation, Task, Action, Result) where applicable. Make it specific, professional, and demonstrate clear impact.
   

@@ -1,55 +1,93 @@
 'use server';
 
 import { generateInterviewQuestions } from '@/ai/flows/generate-interview-questions';
+import { generateProjectQuestions } from '@/ai/flows/generate-project-questions';
 import { generateAnswerFeedback } from '@/ai/flows/generate-answer-feedback';
 import { generateOverallFeedback } from '@/ai/flows/generate-overall-feedback';
 import { generateFollowUpQuestion } from '@/ai/flows/generate-follow-up-question';
 import { generateReferenceAnswer } from '@/ai/flows/generate-reference-answer';
 import type { GenerateInterviewQuestionsOutput } from '@/ai/flows/generate-interview-questions';
+import type { GenerateProjectQuestionsOutput } from '@/ai/flows/generate-project-questions';
 import type { GenerateAnswerFeedbackOutput } from '@/ai/flows/generate-answer-feedback';
 import type { GenerateOverallFeedbackOutput, InterviewSession } from '@/ai/flows/generate-overall-feedback';
 import type { GenerateFollowUpQuestionOutput } from '@/ai/flows/generate-follow-up-question';
 import type { GenerateReferenceAnswerOutput } from '@/ai/flows/generate-reference-answer';
 
-
-export async function getInterviewQuestions(
-  role: string,
-  industry: string,
-  numberOfQuestions: number,
-  persona: string,
-  company?: string,
-): Promise<GenerateInterviewQuestionsOutput> {
-  if (!role || !industry) {
-    throw new Error('Role and industry are required.');
-  }
-  return await generateInterviewQuestions({ role, industry, numberOfQuestions, company, persona });
+type InterviewQuestionRequest = {
+  interviewType: 'general';
+  role: string;
+  industry: string;
+  company?: string;
+} | {
+  interviewType: 'project';
+  projectDescription: string;
 }
 
-export async function getAnswerFeedback(
-  question: string,
-  answer: string,
-  role: string,
-  industry: string,
-  persona: string
-): Promise<GenerateAnswerFeedbackOutput> {
-  if (!question || !answer || !role || !industry) {
-    throw new Error('Question, answer, role, and industry are required.');
+type CommonQuestionParams = {
+    numberOfQuestions: number;
+    persona: string;
+}
+
+export async function getInterviewQuestions(
+  params: InterviewQuestionRequest & CommonQuestionParams
+): Promise<GenerateInterviewQuestionsOutput | GenerateProjectQuestionsOutput> {
+  const { numberOfQuestions, persona } = params;
+
+  if (params.interviewType === 'project') {
+    if (!params.projectDescription) {
+        throw new Error('Project description is required for a project deep dive.');
+    }
+    return await generateProjectQuestions({
+        projectDescription: params.projectDescription,
+        numberOfQuestions,
+        persona
+    });
   }
+
+  if (!params.role || !params.industry) {
+    throw new Error('Role and industry are required for a general interview.');
+  }
+  return await generateInterviewQuestions({ 
+    role: params.role,
+    industry: params.industry,
+    numberOfQuestions, 
+    company: params.company, 
+    persona 
+  });
+}
+
+type AnswerFeedbackRequest = {
+    question: string;
+    answer: string;
+    persona: string;
+} & ({
+  interviewType: 'general';
+  role: string;
+  industry: string;
+} | {
+  interviewType: 'project';
+  projectDescription: string;
+})
+
+export async function getAnswerFeedback(
+  params: AnswerFeedbackRequest
+): Promise<GenerateAnswerFeedbackOutput> {
+  const { question, answer, persona } = params;
   
-  // First, generate a high-quality reference answer for the given question.
   const referenceAnswerResult = await generateReferenceAnswer({
     question,
-    role,
-    industry,
+    role: params.interviewType === 'general' ? params.role : undefined,
+    industry: params.interviewType === 'general' ? params.industry : undefined,
+    projectDescription: params.interviewType === 'project' ? params.projectDescription : undefined,
     persona,
   });
 
-  // Then, use that reference answer to generate feedback on the student's answer.
   return await generateAnswerFeedback({
     question,
     answer,
-    role,
-    industry,
+    role: params.interviewType === 'general' ? params.role : undefined,
+    industry: params.interviewType === 'general' ? params.industry : undefined,
+    projectDescription: params.interviewType === 'project' ? params.projectDescription : undefined,
     referenceAnswer: referenceAnswerResult.referenceAnswer,
     persona,
   });
@@ -83,20 +121,28 @@ export async function getFollowUpQuestion(
     return await generateFollowUpQuestion({question, answer, persona});
 }
 
+type ReferenceAnswerRequest = {
+    question: string;
+    persona: string;
+} & ({
+  interviewType: 'general';
+  role: string;
+  industry: string;
+} | {
+  interviewType: 'project';
+  projectDescription: string;
+})
+
 export async function getReferenceAnswer(
-  question: string,
-  role: string,
-  industry: string,
-  persona: string
+  params: ReferenceAnswerRequest
 ): Promise<GenerateReferenceAnswerOutput> {
-  if (!question || !role || !industry) {
-    throw new Error('Question, role, and industry are required.');
-  }
+  const { question, persona } = params;
 
   return await generateReferenceAnswer({
     question,
-    role,
-    industry,
+    role: params.interviewType === 'general' ? params.role : undefined,
+    industry: params.interviewType === 'general' ? params.industry : undefined,
+    projectDescription: params.interviewType === 'project' ? params.projectDescription : undefined,
     persona
   });
 }

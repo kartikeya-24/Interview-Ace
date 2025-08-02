@@ -14,8 +14,9 @@ import {z} from 'genkit';
 const GenerateAnswerFeedbackInputSchema = z.object({
   question: z.string().describe('The interview question asked.'),
   answer: z.string().describe("The student's answer to the question."),
-  role: z.string().describe('The role the student is interviewing for.'),
-  industry: z.string().describe('The industry the student is interviewing in.'),
+  role: z.string().optional().describe('The role the student is interviewing for.'),
+  industry: z.string().optional().describe('The industry the student is interviewing in.'),
+  projectDescription: z.string().optional().describe('The description of the project being discussed.'),
   referenceAnswer: z
     .string()
     .describe('An expert reference answer to the question.'),
@@ -58,17 +59,24 @@ const prompt = ai.definePrompt({
   You are adopting a standard, balanced persona.
   {{/if}}
 
-  You will provide feedback on the student's answer, highlighting areas for improvement based on the reference answer and the job they are applying for. Be specific and actionable.
+  You will provide feedback on the student's answer, highlighting areas for improvement based on the reference answer and the interview context. Be specific and actionable.
   
   In addition to written feedback, you MUST provide a score from 0-10 for each of the following metrics:
   - Clarity: How clear and easy to understand was the answer?
   - Relevance: How relevant was the answer to the question asked?
   - Impact: How well did the answer demonstrate tangible impact or results (e.g., using the STAR method)?
 
-  Question: {{{question}}}
-  Student's Answer: {{{answer}}}
+  Interview Context:
+  {{#if role}}
   Role: {{{role}}}
   Industry: {{{industry}}}
+  {{/if}}
+  {{#if projectDescription}}
+  Project being discussed: {{{projectDescription}}}
+  {{/if}}
+
+  Question: {{{question}}}
+  Student's Answer: {{{answer}}}
   Reference Answer: {{{referenceAnswer}}}
 
   Provide your feedback and scores.`,

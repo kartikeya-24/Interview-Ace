@@ -12,11 +12,14 @@ import { InterviewReview } from '@/components/interview/interview-review';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type InterviewStep = 'setup' | 'interview' | 'review' | 'loading';
+type InterviewType = 'general' | 'project';
 
 export default function Home() {
   const [step, setStep] = useState<InterviewStep>('setup');
+  const [interviewType, setInterviewType] = useState<InterviewType>('general');
   const [role, setRole] = useState('');
   const [industry, setIndustry] = useState('');
+  const [projectDescription, setProjectDescription] = useState('');
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [staminaMode, setStaminaMode] = useState(false);
@@ -24,14 +27,41 @@ export default function Home() {
 
   const { toast } = useToast();
 
-  const handleStartInterview = async (role: string, industry: string, numberOfQuestions: number, staminaMode: boolean, persona: string, company?: string) => {
+  const handleStartInterview = async (values: {
+    interviewType: InterviewType,
+    role: string,
+    industry: string,
+    company?: string,
+    projectDescription: string,
+    numberOfQuestions: number,
+    staminaMode: boolean,
+    persona: string
+  }) => {
     setStep('loading');
-    setRole(role);
-    setIndustry(industry);
-    setStaminaMode(staminaMode);
-    setPersona(persona);
+    setInterviewType(values.interviewType);
+    setRole(values.role);
+    setIndustry(values.industry);
+    setProjectDescription(values.projectDescription);
+    setStaminaMode(values.staminaMode);
+    setPersona(values.persona);
+
     try {
-      const { questions } = await getInterviewQuestions(role, industry, numberOfQuestions, persona, company);
+      const params = values.interviewType === 'general' ? {
+        interviewType: 'general' as const,
+        role: values.role,
+        industry: values.industry,
+        company: values.company,
+        numberOfQuestions: values.numberOfQuestions,
+        persona: values.persona
+      } : {
+        interviewType: 'project' as const,
+        projectDescription: values.projectDescription,
+        numberOfQuestions: values.numberOfQuestions,
+        persona: values.persona
+      }
+
+      const { questions } = await getInterviewQuestions(params);
+
       if (questions && questions.length > 0) {
         setSessions(questions.map(q => ({ question: q, answer: '', feedback: '' })));
         setCurrentQuestionIndex(0);
@@ -79,7 +109,22 @@ export default function Home() {
     setSessions(newSessions);
 
     try {
-      const { feedback, score } = await getAnswerFeedback(currentSession.question, answer, role, industry, persona);
+      const params = interviewType === 'general' ? {
+        interviewType: 'general' as const,
+        question: currentSession.question,
+        answer,
+        role,
+        industry,
+        persona,
+      } : {
+        interviewType: 'project' as const,
+        question: currentSession.question,
+        answer,
+        projectDescription,
+        persona,
+      };
+
+      const { feedback, score } = await getAnswerFeedback(params);
       const updatedSessions = [...newSessions];
       updatedSessions[currentQuestionIndex] = { ...newSessions[currentQuestionIndex], feedback, score };
       setSessions(updatedSessions);
@@ -101,7 +146,20 @@ export default function Home() {
     if (!currentSession) return;
     
     try {
-        const { referenceAnswer } = await getReferenceAnswer(currentSession.question, role, industry, persona);
+        const params = interviewType === 'general' ? {
+          interviewType: 'general' as const,
+          question: currentSession.question,
+          role,
+          industry,
+          persona,
+        } : {
+          interviewType: 'project' as const,
+          question: currentSession.question,
+          projectDescription,
+          persona,
+        };
+
+        const { referenceAnswer } = await getReferenceAnswer(params);
         const updatedSessions = [...sessions];
         updatedSessions[currentQuestionIndex] = { ...currentSession, referenceAnswer };
         setSessions(updatedSessions);
@@ -122,7 +180,21 @@ export default function Home() {
       for (let i = 0; i < sessionsWithFeedback.length; i++) {
         const session = sessionsWithFeedback[i];
         if (session.answer && !session.feedback) {
-          const { feedback, score } = await getAnswerFeedback(session.question, session.answer, role, industry, persona);
+          const params = interviewType === 'general' ? {
+            interviewType: 'general' as const,
+            question: session.question,
+            answer: session.answer,
+            role,
+            industry,
+            persona,
+          } : {
+            interviewType: 'project' as const,
+            question: session.question,
+            answer: session.answer,
+            projectDescription,
+            persona,
+          };
+          const { feedback, score } = await getAnswerFeedback(params);
           sessionsWithFeedback[i] = { ...session, feedback, score };
         }
       }
@@ -182,9 +254,11 @@ export default function Home() {
     setSessions([]);
     setRole('');
     setIndustry('');
+    setProjectDescription('');
     setCurrentQuestionIndex(0);
     setStaminaMode(false);
     setPersona('Standard');
+    setInterviewType('general');
     setStep('setup');
   };
 
@@ -225,6 +299,8 @@ export default function Home() {
             role={role}
             industry={industry}
             onRestart={handleRestart}
+            interviewType={interviewType}
+            projectDescription={projectDescription}
           />
         );
       default:

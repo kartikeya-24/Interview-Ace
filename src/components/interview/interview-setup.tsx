@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useState } from 'react';
@@ -10,20 +10,47 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lightbulb, Loader2, BrainCircuit, UserCheck, UserX, User } from 'lucide-react';
+import { Lightbulb, Loader2, BrainCircuit, UserCheck, UserX, User, Briefcase, DraftingCompass } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '../ui/textarea';
 
 const formSchema = z.object({
-  role: z.string().min(2, { message: 'Role must be at least 2 characters.' }).max(50),
-  industry: z.string().min(2, { message: 'Industry must be at least 2 characters.' }).max(50),
+  interviewType: z.enum(['general', 'project']).default('general'),
+  role: z.string().max(50),
+  industry: z.string().max(50),
+  projectDescription: z.string().min(20, { message: "Please provide a more detailed project description."}).max(1000),
   numberOfQuestions: z.string(),
   company: z.string().optional(),
   staminaMode: z.boolean().default(false),
   persona: z.string().default('Standard'),
+}).superRefine((data, ctx) => {
+    if (data.interviewType === 'general') {
+        if (data.role.length < 2) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ['role'],
+                message: 'Role must be at least 2 characters.',
+            });
+        }
+        if (data.industry.length < 2) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ['industry'],
+                message: 'Industry must be at least 2 characters.',
+            });
+        }
+    }
+    if (data.interviewType === 'project' && data.projectDescription.length < 20) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['projectDescription'],
+            message: 'Project description must be at least 20 characters.',
+        });
+    }
 });
 
 type InterviewSetupProps = {
-  onSubmit: (role: string, industry: string, numberOfQuestions: number, staminaMode: boolean, persona: string, company?: string) => Promise<void>;
+  onSubmit: (values: z.infer<typeof formSchema>) => Promise<void>;
 };
 
 export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
@@ -31,8 +58,10 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      interviewType: 'general',
       role: '',
       industry: '',
+      projectDescription: '',
       numberOfQuestions: '5',
       company: '',
       staminaMode: false,
@@ -40,59 +69,129 @@ export function InterviewSetup({ onSubmit }: InterviewSetupProps) {
     },
   });
 
+  const interviewType = useWatch({
+    control: form.control,
+    name: 'interviewType'
+  });
+
+
   const handleFormSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true);
-    await onSubmit(values.role, values.industry, parseInt(values.numberOfQuestions, 10), values.staminaMode, values.persona, values.company);
+    await onSubmit(values);
   };
 
   return (
     <Card className="w-full max-w-lg shadow-2xl">
       <CardHeader>
         <CardTitle className="font-headline text-2xl">Setup Your Mock Interview</CardTitle>
-        <CardDescription>Tell us about the job you're applying for.</CardDescription>
+        <CardDescription>Tell us about the interview you want to practice for.</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
             <FormField
               control={form.control}
-              name="role"
+              name="interviewType"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Your Desired Role</FormLabel>
+                <FormItem className="space-y-3">
+                  <FormLabel>Interview Type</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Software Engineer, Product Manager" {...field} />
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                    >
+                      <FormLabel
+                        htmlFor="type-general"
+                        className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full"
+                      >
+                        <FormControl>
+                            <RadioGroupItem value="general" id="type-general" className="sr-only" />
+                        </FormControl>
+                        <Briefcase className="h-6 w-6"/>
+                        General Interview
+                      </FormLabel>
+                      <FormLabel
+                        htmlFor="type-project"
+                        className="font-normal flex flex-col items-center justify-center gap-2 rounded-lg border-2 p-4 cursor-pointer hover:border-primary [&:has(:checked)]:border-primary h-full"
+                      >
+                        <FormControl>
+                            <RadioGroupItem value="project" id="type-project" className="sr-only" />
+                        </FormControl>
+                        <DraftingCompass className="h-6 w-6"/>
+                        Project Deep Dive
+                      </FormLabel>
+                    </RadioGroup>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="industry"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Industry</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Tech, Finance, Healthcare" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="company"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Company (Optional)</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Google, Microsoft" {...field} />
-                  </FormControl>
-                   <FormMessage />
-                </FormItem>
-              )}
-            />
+
+            {interviewType === 'general' ? (
+                <>
+                    <FormField
+                    control={form.control}
+                    name="role"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Your Desired Role</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g., Software Engineer, Product Manager" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="industry"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Industry</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g., Tech, Finance, Healthcare" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="company"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Company (Optional)</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g., Google, Microsoft" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                </>
+            ) : (
+                <FormField
+                    control={form.control}
+                    name="projectDescription"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Project Description</FormLabel>
+                        <FormControl>
+                           <Textarea 
+                             placeholder="Describe a project from your resume. Include the goal, your role, the technologies used, and the outcome."
+                             rows={6}
+                             {...field}
+                            />
+                        </FormControl>
+                         <FormDescription>
+                            The AI will generate questions based on this description.
+                         </FormDescription>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            )}
              <FormField
               control={form.control}
               name="numberOfQuestions"
